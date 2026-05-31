@@ -40,3 +40,14 @@ ui-debug.log
 *.sln
 *.sw?
 *.tsbuildinfo
+
+# Claude / AI session files — local only, not needed on GitHub
+CLAUDE.md
+MEMORY.md
+.claude/
+"Logek (offline).html"
+
+# Vite template leftovers
+src/assets/react.svg
+src/assets/vite.svg
+src/assets/hero.png
