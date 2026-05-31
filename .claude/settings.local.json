@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la /Users/purvt/Desktop/Personal/Claude/Code/Logek/ && find /Users/purvt/Desktop/Personal/Claude/Code/ -maxdepth 2 -type f | head -30)"
+    ]
+  }
+}

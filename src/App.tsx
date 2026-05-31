@@ -1,0 +1,157 @@
+// ============================================================
+// LOGEK — Root App
+// Handles: auth gate → waitlist OR onboarding → main app shell
+// ============================================================
+
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Toaster } from 'react-hot-toast';
+import { useAuthStore } from './store/authStore';
+import { OnboardingScreen } from './components/auth/OnboardingScreen';
+import { WaitlistPage } from './components/waitlist/WaitlistPage';
+import { BottomNav, type NavTab } from './components/ui/BottomNav';
+import { LearnScreen } from './screens/LearnScreen';
+import { ProgressScreen } from './screens/ProgressScreen';
+import { ReviewScreen } from './screens/ReviewScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+
+// ---- Feature flags ----
+// Set VITE_SHOW_WAITLIST=true to show waitlist instead of auth
+const SHOW_WAITLIST = import.meta.env.VITE_SHOW_WAITLIST === 'true';
+
+function App() {
+  const { user, initialized, loading, initialize } = useAuthStore();
+  const [activeTab, setActiveTab] = useState<NavTab>('learn');
+
+  // Initialize Firebase auth listener
+  useEffect(() => {
+    const unsubscribe = initialize();
+    return unsubscribe;
+  }, []);
+
+  // Show waitlist mode (pre-launch)
+  if (SHOW_WAITLIST) {
+    return (
+      <>
+        <WaitlistPage />
+        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+      </>
+    );
+  }
+
+  // Loading auth state
+  if (!initialized || loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-bg-base">
+        <motion.div
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+          className="text-3xl font-black text-gradient"
+        >
+          Logek
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Not authenticated → show onboarding
+  if (!user) {
+    return (
+      <>
+        <OnboardingScreen />
+        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+      </>
+    );
+  }
+
+  // Authenticated → main app
+  return (
+    <>
+      <div className="flex flex-col flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
+        {/* Screen header */}
+        <div className="pt-safe flex-shrink-0">
+          <div className="flex items-center justify-between px-4 h-14">
+            {/* Logo: diamond + wordmark (matches reference thumbnail) */}
+            <div className="flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="3" y="3" width="10" height="10" transform="rotate(45 8 8)" fill="#b9f24a"/>
+              </svg>
+              <span
+                className="text-[18px] tracking-[-0.01em]"
+                style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}
+              >
+                Logek
+              </span>
+            </div>
+            {/* XP + streak pills */}
+            <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--muted)' }}>
+              <span
+                className="flex items-center gap-1 px-2.5 py-1 rounded-[100px]"
+                style={{ background: 'rgba(185,242,74,0.1)', color: '#b9f24a' }}
+              >
+                <span>⚡</span>
+                <span className="font-semibold">{user.xp}</span>
+              </span>
+              {user.dailyStreak > 0 && (
+                <span
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-[100px]"
+                  style={{ background: 'rgba(251,146,60,0.1)', color: '#fb923c' }}
+                >
+                  <span>🔥</span>
+                  <span className="font-semibold">{user.dailyStreak}d</span>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+          <AnimatePresence mode="wait">
+            {activeTab === 'learn' && (
+              <motion.div key="learn" className="flex-1 flex flex-col overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <LearnScreen />
+              </motion.div>
+            )}
+            {activeTab === 'progress' && (
+              <motion.div key="progress" className="flex-1 flex flex-col overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <ProgressScreen />
+              </motion.div>
+            )}
+            {activeTab === 'review' && (
+              <motion.div key="review" className="flex-1 flex flex-col overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <ReviewScreen />
+              </motion.div>
+            )}
+            {activeTab === 'profile' && (
+              <motion.div key="profile" className="flex-1 flex flex-col overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <ProfileScreen />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Bottom navigation */}
+        <BottomNav active={activeTab} onChange={setActiveTab} />
+      </div>
+
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: '#191b22',
+            color: '#f4f5f7',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '16px',
+            padding: '12px 16px',
+            fontSize: '14px',
+          },
+          success: { iconTheme: { primary: '#2ECC71', secondary: '#0A0B0F' } },
+          error: { iconTheme: { primary: '#E74C3C', secondary: '#0A0B0F' } },
+        }}
+      />
+    </>
+  );
+}
+
+export default App;

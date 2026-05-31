@@ -1,0 +1,74 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Helper functions ----
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches('.*@.*\\..*');
+    }
+
+    function notTooLarge(data, maxBytes) {
+      return data.size() <= maxBytes;
+    }
+
+    // ---- Users ----
+    // Users can only read/write their own profile
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && notTooLarge(request.resource.data, 2048);
+      allow update: if isOwner(uid) && notTooLarge(request.resource.data, 2048);
+      allow delete: if isOwner(uid);
+    }
+
+    // ---- Words (global cache) ----
+    // Anyone authenticated can read words
+    // Only server (Cloud Functions) should write, but we allow authenticated clients
+    // for the cache-write pattern (read/write own lookups)
+    match /words/{wordId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // ---- User Word Progress ----
+    // Each user owns their own word progress subcollection
+    match /userWordProgress/{uid}/words/{wordId} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // ---- Achievements ----
+    match /achievements/{uid}/earned/{achievementId} {
+      allow read: if isOwner(uid);
+      allow write: if isOwner(uid);
+    }
+
+    // ---- Waitlist ----
+    // Anyone can write to waitlist (no auth required — this is the pre-auth feature)
+    // Nobody can read the waitlist from the client (admin access only)
+    match /waitlist/{docId} {
+      allow create: if
+        request.resource.data.keys().hasAll(['email', 'timestamp', 'source', 'status']) &&
+        isValidEmail(request.resource.data.email) &&
+        request.resource.data.email.size() <= 254 &&
+        request.resource.data.timestamp is int &&
+        request.resource.data.source is string &&
+        request.resource.data.status == 'pending' &&
+        notTooLarge(request.resource.data, 512);
+      allow read: if false; // Admin SDK only
+      allow update, delete: if false; // Admin SDK only
+    }
+
+    // ---- Block everything else ----
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

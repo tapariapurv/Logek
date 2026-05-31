@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0c0e13" />
+    <meta name="description" content="Logek — Words worth keeping" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Logek" />
+    <meta property="og:title" content="Logek — Words worth keeping" />
+    <meta property="og:description" content="Build an exceptional vocabulary with adaptive learning" />
+    <meta property="og:type" content="website" />
+    <!-- Fonts: Space Grotesk (body), Instrument Serif (display), JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <title>Logek — Words worth keeping</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+
+    <!-- Firebase domain verification & SDK initialisation -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+      import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-analytics.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyA_y7zMfoxZt8dCYfKfDXt8gjQsWqo3ffM",
+        authDomain: "vocahive-858a8.firebaseapp.com",
+        databaseURL: "https://vocahive-858a8-default-rtdb.firebaseio.com",
+        projectId: "vocahive-858a8",
+        storageBucket: "vocahive-858a8.firebasestorage.app",
+        messagingSenderId: "990759258357",
+        appId: "1:990759258357:web:4422674d7edc28d4939dbc",
+        measurementId: "G-R0HB948YYQ"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+    </script>
+  </body>
+</html>
