@@ -1,73 +1,102 @@
-# React + TypeScript + Vite
+<div align="center">
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# ◆ Logek
 
-Currently, two official plugins are available:
+### *Words worth keeping.*
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Adaptive vocabulary learning — powered by spaced repetition and intelligent difficulty calibration.**
 
-## React Compiler
+[![Deploy](https://github.com/tapariapurv/Logek/actions/workflows/deploy.yml/badge.svg)](https://github.com/tapariapurv/Logek/actions/workflows/deploy.yml)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&labelColor=20232a)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white&labelColor=20232a)
+![Firebase](https://img.shields.io/badge/Firebase-10-FFCA28?logo=firebase&logoColor=black&labelColor=20232a)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+</div>
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## What is Logek?
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Logek learns your vocabulary level and adapts — showing you words that challenge without overwhelming. Get through a stack of word cards, prove you know them with definition, synonym, or antonym challenges, and watch your vocabulary score grow in real time.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **Adaptive difficulty** — Bayesian skill estimation adjusts word difficulty after every answer
+- **Spaced repetition** — SM-2 algorithm schedules reviews at exactly the right moment
+- **Gamified progress** — XP, levels, streaks, and achievements keep you coming back
+- **Swipe-based UX** — one word at a time, know it or learn it, no friction
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
+
+## Features
+
+| | |
+|---|---|
+| 🎴 **Word Cards** | Swipeable cards with pronunciation, part of speech, and usage |
+| 🧠 **MCQ Challenges** | Definition, synonym, and antonym multiple choice — Vocabulary.com quality |
+| 📈 **Vocabulary Score** | 0–10 skill estimate that converges on your true level over time |
+| 🔁 **Review Queue** | Unknown and weak words resurface on a spaced repetition schedule |
+| 🏆 **Achievements** | Milestones for streaks, mastery count, accuracy, and level |
+| 🔥 **Streaks** | Daily and weekly streaks with XP multipliers |
+| 🔐 **Google Sign-In** | One-tap auth, persistent sessions, account deletion |
+
+---
+
+## Stack
+
+- **Frontend** — React 19 + TypeScript + Vite
+- **Styling** — Tailwind CSS + Framer Motion
+- **State** — Zustand
+- **Backend** — Firebase (Auth · Firestore · Analytics · Cloud Functions)
+- **Dictionary** — [Free Dictionary API](https://dictionaryapi.dev)
+- **PWA** — Installable, offline-capable via service worker
+
+---
+
+## Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Add your Firebase config (copy from .env.example)
+cp .env.example .env.local
+# → fill in your VITE_FIREBASE_* values
+
+# Start dev server
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Deploy
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+# Firebase Hosting
+npm run deploy
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# GitHub Pages (auto-deploys on push to main via GitHub Actions)
+git push origin main
 ```
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env.local` and fill in:
+
+```
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_STORAGE_BUCKET
+VITE_FIREBASE_MESSAGING_SENDER_ID
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_MEASUREMENT_ID
+```
+
+Set `VITE_SHOW_WAITLIST=true` to deploy the waitlist landing page before the full app goes live.
+
+---
+
+<div align="center">
+
+Made with ◆ by [tapariapurv](https://github.com/tapariapurv)
+
+</div>
