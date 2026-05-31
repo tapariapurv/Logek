@@ -17,11 +17,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <title>Logek — Words worth keeping</title>
+    <!-- Critical CSS: dark background + loading state before JS hydrates -->
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box}
+      html,body{height:100%;background:#0c0e13;color:#f4f5f7;font-family:'Space Grotesk',system-ui,sans-serif}
+      #root{height:100%;display:flex;align-items:center;justify-content:center}
+      #root:empty::before{
+        content:'◆';
+        font-size:2rem;
+        color:#b9f24a;
+        animation:pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+    </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-
-    <!-- Firebase is initialised by the app bundle via environment variables -->
   </body>
 </html>
