@@ -45,7 +45,8 @@ ui-debug.log
 CLAUDE.md
 MEMORY.md
 .claude/
-"Logek (offline).html"
+Logek\ (offline).html
+Logek (offline).html
 
 # Vite template leftovers
 src/assets/react.svg
