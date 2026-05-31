@@ -34,22 +34,19 @@ jobs:
 
       - name: Build
         env:
-          # ── Base path ──────────────────────────────────────────────────────────
-          # If your repo is  github.com/YOU/logek  set this to  /logek/
-          # If your repo is  github.com/YOU/YOU.github.io  set this to  /
+          # ── Base path (not sensitive — just the repo name) ────────────────────
           VITE_BASE_PATH: /Logek/
 
-          # ── Firebase config (already public — used in index.html too) ──────────
-          VITE_FIREBASE_API_KEY: AIzaSyA_y7zMfoxZt8dCYfKfDXt8gjQsWqo3ffM
-          VITE_FIREBASE_AUTH_DOMAIN: vocahive-858a8.firebaseapp.com
-          VITE_FIREBASE_PROJECT_ID: vocahive-858a8
-          VITE_FIREBASE_STORAGE_BUCKET: vocahive-858a8.firebasestorage.app
-          VITE_FIREBASE_MESSAGING_SENDER_ID: "990759258357"
-          VITE_FIREBASE_APP_ID: 1:990759258357:web:4422674d7edc28d4939dbc
-          VITE_FIREBASE_MEASUREMENT_ID: G-R0HB948YYQ
+          # ── Firebase config injected from GitHub Secrets ──────────────────────
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
 
-          # ── Feature flag: show waitlist landing instead of full app ───────────
-          # Flip to false once Firebase Auth domain is whitelisted for GitHub Pages
+          # ── Feature flag ──────────────────────────────────────────────────────
           VITE_SHOW_WAITLIST: "true"
         run: npm run build
 
