@@ -29,19 +29,26 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   initialized: false,
 
   initialize: () => {
-    const unsubscribe = onAuthChange(async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          const profile = await getUserProfile(firebaseUser.uid);
-          set({ user: profile, initialized: true });
-        } catch {
+    // If Firebase isn't configured, immediately mark as initialized
+    // so the app doesn't hang on the loading spinner
+    try {
+      const unsubscribe = onAuthChange(async (firebaseUser) => {
+        if (firebaseUser) {
+          try {
+            const profile = await getUserProfile(firebaseUser.uid);
+            set({ user: profile, initialized: true });
+          } catch {
+            set({ user: null, initialized: true });
+          }
+        } else {
           set({ user: null, initialized: true });
         }
-      } else {
-        set({ user: null, initialized: true });
-      }
-    });
-    return unsubscribe;
+      });
+      return unsubscribe;
+    } catch {
+      set({ user: null, initialized: true });
+      return () => {};
+    }
   },
 
   signIn: async () => {

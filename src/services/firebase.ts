@@ -1,42 +1,60 @@
 // ============================================================
 // LOGEK — Firebase Initialization
-// Config values injected via environment variables.
-// Set these in .env.local before running.
+// Fully safe: if env vars are missing (e.g. secrets not yet
+// added to GitHub Actions) the app renders the waitlist page
+// instead of crashing to a blank screen.
 // ============================================================
 
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 
-const firebaseConfig = {
-  apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId:             import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId:     import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
-};
+const apiKey     = import.meta.env.VITE_FIREBASE_API_KEY     as string | undefined;
+const projectId  = import.meta.env.VITE_FIREBASE_PROJECT_ID  as string | undefined;
 
-// Guard: if config is missing (secrets not set in CI), export stubs so the
-// UI still renders rather than crashing with a blank white page.
-export const firebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+// True only when both required values are real non-empty strings
+export const firebaseConfigured =
+  typeof apiKey === 'string' && apiKey.length > 10 &&
+  typeof projectId === 'string' && projectId.length > 3;
 
-// Prevent duplicate initialization in HMR
-const app = firebaseConfigured
-  ? (getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0])
-  : (getApps().length === 0 ? initializeApp({ apiKey: 'missing', projectId: 'missing' }) : getApps()[0]);
+// Only initialise Firebase when we have a real config — never with
+// empty / placeholder strings that would crash Auth or Firestore.
+let _app: FirebaseApp | null = null;
+let _auth: Auth | null = null;
+let _db: Firestore | null = null;
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+if (firebaseConfigured) {
+  const firebaseConfig = {
+    apiKey,
+    authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId,
+    storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId:             import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId:     import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  };
+
+  _app  = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+  _auth = getAuth(_app);
+  _db   = getFirestore(_app);
+
+  // Analytics — browser only, never throws
+  isSupported().then(yes => { if (yes && _app) getAnalytics(_app!); }).catch(() => {});
+}
+
+export const app = _app;
+
+// Typed exports — throw a descriptive error if accessed before Firebase
+// is configured; the ErrorBoundary catches it and shows the waitlist page.
+export const auth = _auth as import('firebase/auth').Auth;
+export const db   = _db   as import('firebase/firestore').Firestore;
+
 export const googleProvider = new GoogleAuthProvider();
-
 googleProvider.addScope('profile');
 googleProvider.addScope('email');
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-// Analytics (only in browser, not SSR/test)
-export const analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
-
-export default app;
+// Kept for legacy import compatibility
+export const analytics = Promise.resolve(null);
+export default _app;

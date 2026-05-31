@@ -132,6 +132,11 @@ export async function deleteAccount(): Promise<void> {
 
 // ---- Auth state listener ----
 export function onAuthChange(callback: (user: User | null) => void) {
+  if (!auth) {
+    // Firebase not configured — immediately signal signed-out state
+    callback(null);
+    return () => {};
+  }
   return onAuthStateChanged(auth, callback);
 }
 
