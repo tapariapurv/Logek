@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch: # allow manual trigger from GitHub UI
 
 # Grant the GITHUB_TOKEN permissions needed by actions/deploy-pages
