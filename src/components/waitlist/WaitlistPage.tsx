@@ -4,7 +4,7 @@
 // Fully Firebase-backed. Deployable immediately.
 // ============================================================
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { joinWaitlist } from '../../services/waitlist';
 import { Button } from '../ui/Button';
@@ -12,12 +12,22 @@ import { Button } from '../ui/Button';
 const CYCLING_WORDS = [
   'Loquacious', 'Ephemeral', 'Perspicacious',
   'Sanguine', 'Ebullient', 'Obdurate', 'Mellifluous',
+  'Recalcitrant', 'Sesquipedalian', 'Verisimilitude',
 ];
 
 export function WaitlistPage() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'duplicate'>('idle');
   const [message, setMessage] = useState('');
+  const [wordIndex, setWordIndex] = useState(0);
+
+  // Cycle through words every 2.5 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setWordIndex(i => (i + 1) % CYCLING_WORDS.length);
+    }, 2500);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,37 +71,46 @@ export function WaitlistPage() {
           </span>
         </motion.div>
 
-        {/* Cycling word chip */}
-        <div className="relative h-8 w-60 mb-12 overflow-hidden">
-          {CYCLING_WORDS.map((word, i) => (
-            <motion.div
-              key={word}
-              className="absolute inset-x-0 flex justify-center"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: [0, 1, 1, 0], y: [14, 0, 0, -14] }}
-              transition={{
-                duration: 3,
-                delay: i * 3,
-                repeat: Infinity,
-                repeatDelay: CYCLING_WORDS.length * 3 - 3,
-                times: [0, 0.12, 0.88, 1],
-                ease: 'easeInOut',
-              }}
-            >
-              <span
-                className="px-4 py-1 rounded-[100px] text-sm"
+        {/* Cycling word display */}
+        <div className="mb-10 flex flex-col items-center gap-3">
+          {/* Large animated word */}
+          <div className="relative h-16 flex items-center justify-center" style={{ minWidth: '280px' }}>
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={CYCLING_WORDS[wordIndex]}
+                initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -18, filter: 'blur(6px)' }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 style={{
-                  background: 'var(--line-soft)',
-                  color: 'var(--muted)',
-                  border: '1px solid var(--line)',
-                  fontFamily: 'var(--font-mono)',
-                  letterSpacing: '0.01em',
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 'clamp(28px, 6vw, 42px)',
+                  letterSpacing: '-0.01em',
+                  color: '#b9f24a',
+                  display: 'block',
+                  position: 'absolute',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                {word}
-              </span>
-            </motion.div>
-          ))}
+                {CYCLING_WORDS[wordIndex]}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+
+          {/* Word counter dots */}
+          <div className="flex gap-1.5">
+            {CYCLING_WORDS.map((_, i) => (
+              <motion.span
+                key={i}
+                animate={{
+                  background: i === wordIndex ? '#b9f24a' : 'rgba(244,245,247,0.15)',
+                  width: i === wordIndex ? '20px' : '6px',
+                }}
+                transition={{ duration: 0.3 }}
+                style={{ height: '6px', borderRadius: '100px', display: 'block' }}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Headline — Instrument Serif for display, matches reference */}
