@@ -14,6 +14,7 @@ import { LearnScreen } from './screens/LearnScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
+import { firebaseConfigured } from './services/firebase';
 
 // ---- Feature flags ----
 // Set VITE_SHOW_WAITLIST=true to show waitlist instead of auth
@@ -29,7 +30,18 @@ function App() {
     return unsubscribe;
   }, []);
 
-  // Show waitlist mode (pre-launch)
+  // Firebase not configured (secrets missing in CI) — show waitlist UI which
+  // requires no backend to render, so the page is never blank
+  if (!firebaseConfigured) {
+    return (
+      <>
+        <WaitlistPage />
+        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+      </>
+    );
+  }
+
+  // Show waitlist mode (pre-launch feature flag)
   if (SHOW_WAITLIST) {
     return (
       <>
