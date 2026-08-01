@@ -10,6 +10,7 @@ import {
   deleteAccount as authDeleteAccount,
   onAuthChange,
   getUserProfile,
+  upsertUserProfile,
 } from '../services/auth';
 
 interface AuthStore {
@@ -35,7 +36,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       const unsubscribe = onAuthChange(async (firebaseUser) => {
         if (firebaseUser) {
           try {
-            const profile = await getUserProfile(firebaseUser.uid);
+            let profile = await getUserProfile(firebaseUser.uid);
+            if (!profile) {
+              // Signed in but no profile doc (e.g. a stale/orphaned
+              // session) — self-heal instead of masking this as signed-out.
+              profile = await upsertUserProfile(firebaseUser);
+            }
             set({ user: profile, initialized: true });
           } catch {
             set({ user: null, initialized: true });

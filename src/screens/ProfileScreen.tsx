@@ -8,12 +8,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { getVocabLevel } from '../services/auth';
+import { getVocabLevel, updateUserProfile } from '../services/auth';
 import { formatNumber, formatDate } from '../utils/format';
 import toast from 'react-hot-toast';
 
+const DAILY_GOAL_PRESETS = [5, 10, 15, 20, 30];
+
 export function ProfileScreen() {
-  const { user, signOut, deleteAccount } = useAuthStore();
+  const { user, signOut, deleteAccount, updateUser } = useAuthStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -21,6 +23,23 @@ export function ProfileScreen() {
   if (!user) return null;
 
   const vocabInfo = getVocabLevel(user.vocabularyScore);
+
+  const cycleDailyGoal = () => {
+    const idx = DAILY_GOAL_PRESETS.indexOf(user.dailyGoal);
+    const next = DAILY_GOAL_PRESETS[(idx + 1) % DAILY_GOAL_PRESETS.length];
+    updateUser({ dailyGoal: next });
+    updateUserProfile(user.uid, { dailyGoal: next }).catch(() =>
+      toast.error('Could not save daily goal.')
+    );
+  };
+
+  const toggleNotifications = () => {
+    const next = !user.notifications;
+    updateUser({ notifications: next });
+    updateUserProfile(user.uid, { notifications: next }).catch(() =>
+      toast.error('Could not save notification setting.')
+    );
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -38,7 +57,7 @@ export function ProfileScreen() {
       await deleteAccount();
       toast.success('Account deleted.');
     } catch {
-      toast.error('Failed to delete account. Please re-authenticate and try again.');
+      toast.error('Failed to delete account. Please try again.');
       setDeletingAccount(false);
       setShowDeleteConfirm(false);
     }
@@ -48,8 +67,8 @@ export function ProfileScreen() {
     {
       title: 'Learning',
       items: [
-        { icon: '🎯', label: 'Daily Goal', value: `${user.dailyGoal} words/day`, action: null },
-        { icon: '🔔', label: 'Notifications', value: user.notifications ? 'On' : 'Off', action: null },
+        { icon: '🎯', label: 'Daily Goal', value: `${user.dailyGoal} words/day`, action: cycleDailyGoal },
+        { icon: '🔔', label: 'Notifications', value: user.notifications ? 'On' : 'Off', action: toggleNotifications },
       ],
     },
     {
@@ -130,7 +149,12 @@ export function ProfileScreen() {
               {section.items.map(item => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between py-2.5 border-b border-white/5 last:border-0"
+                  role={item.action ? 'button' : undefined}
+                  tabIndex={item.action ? 0 : undefined}
+                  onClick={item.action ?? undefined}
+                  className={`flex items-center justify-between py-2.5 border-b border-white/5 last:border-0 ${
+                    item.action ? 'cursor-pointer active:opacity-60' : ''
+                  }`}
                 >
                   <div className="flex items-center gap-3">
                     <span>{item.icon}</span>

@@ -6,9 +6,11 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/authStore';
-import { getDueReviewWords, getUnknownWords, getWeakWords } from '../services/srs';
+import { getDueReviewWords, getUnknownWords, getWeakWords, recordWordResult } from '../services/srs';
 import { getWord } from '../services/words';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import toast from 'react-hot-toast';
 import { Skeleton } from '../components/ui/Skeleton';
 import { capitalize, formatRelativeTime } from '../utils/format';
 import type { UserWordProgress, Word } from '../types';
@@ -54,6 +56,17 @@ export function ReviewScreen() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGrade = async (wordId: string, word: string, result: 'correct' | 'incorrect') => {
+    if (!user) return;
+    try {
+      await recordWordResult(user.uid, wordId, word, result);
+      setItems(prev => prev.filter(it => it.progress.wordId !== wordId));
+      toast.success(result === 'correct' ? 'Nice — marked as known!' : "Got it — we'll review this again soon.");
+    } catch {
+      toast.error('Could not save. Please try again.');
     }
   };
 
@@ -110,6 +123,7 @@ export function ReviewScreen() {
                   wordData={wordData}
                   isExpanded={expanded === progress.wordId}
                   onToggle={() => setExpanded(e => e === progress.wordId ? null : progress.wordId)}
+                  onGrade={result => handleGrade(progress.wordId, progress.word, result)}
                 />
               </motion.div>
             ))}
@@ -122,12 +136,13 @@ export function ReviewScreen() {
 
 // ---- Review Card ----
 function ReviewCard({
-  progress, wordData, isExpanded, onToggle
+  progress, wordData, isExpanded, onToggle, onGrade
 }: {
   progress: UserWordProgress;
   wordData: Word | null;
   isExpanded: boolean;
   onToggle: () => void;
+  onGrade: (result: 'correct' | 'incorrect') => void;
 }) {
   const statusColors: Record<string, 'default' | 'error' | 'warning' | 'teal'> = {
     unknown: 'error',
@@ -208,6 +223,16 @@ function ReviewCard({
                     transition={{ duration: 0.6 }}
                   />
                 </div>
+              </div>
+
+              {/* Quick regrade actions */}
+              <div className="flex gap-2 pt-1" onClick={e => e.stopPropagation()}>
+                <Button variant="secondary" size="sm" fullWidth onClick={() => onGrade('incorrect')}>
+                  Still learning
+                </Button>
+                <Button variant="primary" size="sm" fullWidth onClick={() => onGrade('correct')}>
+                  I know it ✓
+                </Button>
               </div>
             </div>
           </motion.div>

@@ -8,6 +8,7 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   deleteUser,
+  reauthenticateWithPopup,
   type User,
 } from 'firebase/auth';
 import {
@@ -15,7 +16,6 @@ import {
   getDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from './firebase';
@@ -116,17 +116,25 @@ export async function signOut(): Promise<void> {
 }
 
 // ---- Delete account ----
+// Deletes the Firebase Auth user first; the `onUserDeleted` Cloud Function
+// trigger handles all Firestore cleanup (profile, achievements, word
+// progress) server-side. Deleting Firestore data client-side first would
+// risk losing the profile while leaving the Auth account alive if
+// `deleteUser` then fails (e.g. requires-recent-login).
 export async function deleteAccount(): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error('No authenticated user');
-  const uid = user.uid;
 
-  // Delete Firestore data
-  await deleteDoc(doc(db, 'users', uid));
-  // Note: subcollections (userWordProgress, reviews) should be cleaned
-  // by a Cloud Function trigger on user deletion
-
-  await deleteUser(user);
+  try {
+    await deleteUser(user);
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'auth/requires-recent-login') {
+      await reauthenticateWithPopup(user, googleProvider);
+      await deleteUser(user);
+    } else {
+      throw e;
+    }
+  }
   logEvent('account_deleted');
 }
 
