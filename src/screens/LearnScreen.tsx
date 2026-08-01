@@ -12,6 +12,8 @@ import { applyResultToProfile } from '../services/learning';
 import { calculateXP } from '../services/learning';
 import { checkAchievements } from '../services/achievements';
 import { updateStreak } from '../services/auth';
+import { consumeImmunity } from '../services/rewards';
+import { LevelUpBurst } from '../components/ui/LevelUpBurst';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { XPPopup } from '../components/ui/XPPopup';
@@ -33,6 +35,17 @@ export function LearnScreen() {
   const [showXP, setShowXP] = useState(false);
   const [xpAmount, setXpAmount] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [showLevelUp, setShowLevelUp] = useState<number | null>(null);
+
+  // Apply a profile update, celebrating if it crossed a level threshold.
+  const applyProfileUpdate = (updates: Partial<typeof user>) => {
+    if (!user) return;
+    if (updates?.level && updates.level > user.level) {
+      setShowLevelUp(updates.level);
+      setTimeout(() => setShowLevelUp(null), 2200);
+    }
+    updateUser({ ...user, ...updates });
+  };
 
   const currentWord = words[currentIndex];
 
@@ -64,7 +77,7 @@ export function LearnScreen() {
       // Record as unknown in SRS
       await recordWordResult(user.uid, currentWord.id, currentWord.word, 'unknown');
       const updates = await applyResultToProfile(user, 'unknown', currentWord.difficulty.score);
-      updateUser({ ...user, ...updates });
+      applyProfileUpdate(updates);
       // Check achievements
       const newAchievements = await checkAchievements(user.uid, { ...user, ...updates });
       newAchievements.forEach(a => toast(a.icon + ' ' + a.title, { duration: 3000 }));
@@ -89,11 +102,20 @@ export function LearnScreen() {
       events.challengeIncorrect(currentWord.id);
     }
 
-    // Persist result
+    // Persist result (SRS always records the true outcome for spaced repetition)
     const result = isCorrect ? 'correct' : 'incorrect';
     await recordWordResult(user.uid, currentWord.id, currentWord.word, result);
+
+    // Immunity powerup cancels the profile-level penalty of a wrong answer
+    if (!isCorrect && user.powerups.immunity > 0) {
+      const immunityUpdate = await consumeImmunity(user);
+      updateUser({ ...user, ...immunityUpdate });
+      toast('🛡️ Immunity used — no penalty!', { icon: '🛡️' });
+      return;
+    }
+
     const updates = await applyResultToProfile(user, result, currentWord.difficulty.score);
-    updateUser({ ...user, ...updates });
+    applyProfileUpdate(updates);
 
     const newAchievements = await checkAchievements(user.uid, { ...user, ...updates });
     newAchievements.forEach(a => toast(a.icon + ' ' + a.title, { duration: 3000 }));
@@ -135,7 +157,8 @@ export function LearnScreen() {
   );
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar">
+    <div className="flex-1 overflow-y-auto no-scrollbar relative">
+      <LevelUpBurst level={showLevelUp} />
       {/* Session progress bar */}
       <div className="px-4 pt-4 pb-2">
         <div className="flex items-center justify-between mb-2">

@@ -14,11 +14,13 @@ export default {
           elevated:'#20232e',   // slightly above surface
         },
         // Accent: lime green  oklch(0.88 0.17 132) = #b9f24a
+        // Overridable at runtime via CSS custom properties for theme switching
+        // (see src/services/rewards.ts#applyThemeToDocument).
         accent: {
-          DEFAULT: '#b9f24a',
-          hover:   '#c8f75e',
-          dim:     '#b9f24a26', // ~15% opacity
-          muted:   '#b9f24a0f', // ~6% opacity
+          DEFAULT: 'var(--color-accent, #b9f24a)',
+          hover:   'var(--color-accent-hover, #c8f75e)',
+          dim:     'var(--color-accent-dim, #b9f24a26)',
+          muted:   'var(--color-accent-muted, #b9f24a0f)',
         },
         // Text hierarchy
         ink: '#f4f5f7',          // oklch(0.96 0.004 264)

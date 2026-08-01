@@ -9,6 +9,11 @@ import {
   onAuthStateChanged,
   deleteUser,
   reauthenticateWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  updateProfile as updateAuthProfile,
   type User,
 } from 'firebase/auth';
 import {
@@ -48,13 +53,22 @@ export async function upsertUserProfile(user: User): Promise<UserProfile> {
   const snap = await getDoc(userRef);
 
   if (snap.exists()) {
-    // Update last active
-    await updateDoc(userRef, {
+    const existing = snap.data() as UserProfile;
+    // Backfill fields added after this profile was created.
+    const backfill: Partial<UserProfile> = {};
+    if (existing.coins === undefined) backfill.coins = 20;
+    if (!existing.powerups) backfill.powerups = { streakFreeze: 1, immunity: 1 };
+    if (!existing.unlockedThemes) backfill.unlockedThemes = ['midnight'];
+    if (!existing.activeTheme) backfill.activeTheme = 'midnight';
+
+    const updates = {
       lastActiveAt: Date.now(),
-      displayName: user.displayName ?? snap.data().displayName,
-      photoURL: user.photoURL ?? snap.data().photoURL,
-    });
-    return snap.data() as UserProfile;
+      displayName: user.displayName ?? existing.displayName,
+      photoURL: user.photoURL ?? existing.photoURL,
+      ...backfill,
+    };
+    await updateDoc(userRef, updates);
+    return { ...existing, ...updates };
   }
 
   // First-time sign-in — create profile
@@ -84,6 +98,10 @@ export async function upsertUserProfile(user: User): Promise<UserProfile> {
     lastStudyDate: todayStr,
     dailyGoal: 10,
     notifications: true,
+    coins: 20, // small welcome bonus
+    powerups: { streakFreeze: 1, immunity: 1 }, // one of each to start
+    unlockedThemes: ['midnight'],
+    activeTheme: 'midnight',
   };
 
   await setDoc(userRef, { ...profile, _createdAt: serverTimestamp() });
@@ -104,9 +122,47 @@ export async function updateUserProfile(uid: string, data: Partial<UserProfile>)
 }
 
 // ---- Sign in with Google ----
+// `prompt: 'select_account'` (set on googleProvider) means this always lets
+// the user pick between multiple Google accounts — i.e. supports switching
+// accounts, not just signing back into the last one.
 export async function signInWithGoogle(): Promise<UserProfile> {
   const result = await signInWithPopup(auth, googleProvider);
   return upsertUserProfile(result.user);
+}
+
+// ---- Email/password sign-up ----
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  displayName: string,
+  photoURL?: string
+): Promise<UserProfile> {
+  const result = await createUserWithEmailAndPassword(auth, email, password);
+  if (displayName || photoURL) {
+    await updateAuthProfile(result.user, { displayName, photoURL: photoURL ?? null });
+  }
+  await sendEmailVerification(result.user);
+  return upsertUserProfile({
+    ...result.user,
+    displayName: displayName || result.user.displayName,
+    photoURL: photoURL ?? result.user.photoURL,
+  } as User);
+}
+
+// ---- Email/password sign-in ----
+export async function signInWithEmail(email: string, password: string): Promise<UserProfile> {
+  const result = await signInWithEmailAndPassword(auth, email, password);
+  return upsertUserProfile(result.user);
+}
+
+// ---- Password reset ----
+export async function resetPassword(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
+}
+
+// ---- Resend verification email ----
+export async function resendVerificationEmail(): Promise<void> {
+  if (auth.currentUser) await sendEmailVerification(auth.currentUser);
 }
 
 // ---- Sign out ----
@@ -165,10 +221,16 @@ export async function updateStreak(uid: string, currentProfile: UserProfile): Pr
   let dailyStreak = currentProfile.dailyStreak;
   let weeklyStreak = currentProfile.weeklyStreak;
   let longestDailyStreak = currentProfile.longestDailyStreak;
+  let streakFreezeUsed = false;
 
   if (lastDate === yesterdayStr) {
     // Consecutive day
     dailyStreak += 1;
+    longestDailyStreak = Math.max(longestDailyStreak, dailyStreak);
+  } else if ((currentProfile.powerups?.streakFreeze ?? 0) > 0 && dailyStreak > 0) {
+    // Missed a day, but a streak freeze protects it — consume one charge
+    // and keep the streak alive instead of resetting to 1.
+    streakFreezeUsed = true;
     longestDailyStreak = Math.max(longestDailyStreak, dailyStreak);
   } else {
     // Streak broken
@@ -192,6 +254,13 @@ export async function updateStreak(uid: string, currentProfile: UserProfile): Pr
     lastStudyDate: todayStr,
     lastActiveAt: Date.now(),
   };
+
+  if (streakFreezeUsed) {
+    updates.powerups = {
+      ...currentProfile.powerups,
+      streakFreeze: currentProfile.powerups.streakFreeze - 1,
+    };
+  }
 
   await updateDoc(doc(db, 'users', uid), updates);
   return { ...currentProfile, ...updates };

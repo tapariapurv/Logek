@@ -1,0 +1,75 @@
+// ============================================================
+// LOGEK — Rewards Service
+// Shop catalog (themes, powerups) + purchase logic.
+// ============================================================
+
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from './firebase';
+import type { PowerupDef, PowerupId, ThemeDef, ThemeId, UserProfile } from '../types';
+
+export const THEMES: ThemeDef[] = [
+  { id: 'midnight', name: 'Midnight', cost: 0, colors: { accent: '#c4f042', accentDark: '#8fb62f' } },
+  { id: 'forest', name: 'Forest', cost: 60, colors: { accent: '#4ade80', accentDark: '#22c55e' } },
+  { id: 'sunset', name: 'Sunset', cost: 60, colors: { accent: '#fb923c', accentDark: '#ea580c' } },
+  { id: 'ocean', name: 'Ocean', cost: 80, colors: { accent: '#38bdf8', accentDark: '#0284c7' } },
+  { id: 'royal', name: 'Royal', cost: 100, colors: { accent: '#c084fc', accentDark: '#9333ea' } },
+];
+
+export const POWERUPS: PowerupDef[] = [
+  { id: 'streakFreeze', name: 'Streak Freeze', emoji: '🧊', cost: 30, description: 'Protects your streak if you miss a day.' },
+  { id: 'immunity', name: 'Immunity', emoji: '🛡️', cost: 25, description: 'Cancels the penalty of your next wrong answer.' },
+];
+
+export function applyThemeToDocument(themeId: string): void {
+  const theme = THEMES.find(t => t.id === themeId) ?? THEMES[0];
+  const root = document.documentElement.style;
+  root.setProperty('--color-accent', theme.colors.accent);
+  root.setProperty('--color-accent-hover', theme.colors.accentDark);
+  root.setProperty('--color-accent-dim', `color-mix(in srgb, ${theme.colors.accent} 15%, transparent)`);
+  root.setProperty('--color-accent-muted', `color-mix(in srgb, ${theme.colors.accent} 6%, transparent)`);
+  document.documentElement.setAttribute('data-theme', theme.id);
+}
+
+export async function purchaseTheme(profile: UserProfile, themeId: ThemeId): Promise<Partial<UserProfile>> {
+  const theme = THEMES.find(t => t.id === themeId);
+  if (!theme) throw new Error('Unknown theme');
+  if (profile.unlockedThemes.includes(themeId)) throw new Error('Theme already unlocked');
+  if (profile.coins < theme.cost) throw new Error('Not enough coins');
+
+  const updates: Partial<UserProfile> = {
+    coins: profile.coins - theme.cost,
+    unlockedThemes: [...profile.unlockedThemes, themeId],
+  };
+  await updateDoc(doc(db, 'users', profile.uid), updates);
+  return updates;
+}
+
+export async function setActiveTheme(profile: UserProfile, themeId: ThemeId): Promise<Partial<UserProfile>> {
+  if (!profile.unlockedThemes.includes(themeId)) throw new Error('Theme not unlocked');
+  const updates: Partial<UserProfile> = { activeTheme: themeId };
+  await updateDoc(doc(db, 'users', profile.uid), updates);
+  applyThemeToDocument(themeId);
+  return updates;
+}
+
+export async function purchasePowerup(profile: UserProfile, powerupId: PowerupId): Promise<Partial<UserProfile>> {
+  const def = POWERUPS.find(p => p.id === powerupId);
+  if (!def) throw new Error('Unknown powerup');
+  if (profile.coins < def.cost) throw new Error('Not enough coins');
+
+  const updates: Partial<UserProfile> = {
+    coins: profile.coins - def.cost,
+    powerups: { ...profile.powerups, [powerupId]: profile.powerups[powerupId] + 1 },
+  };
+  await updateDoc(doc(db, 'users', profile.uid), updates);
+  return updates;
+}
+
+// Consume one immunity charge — used by LearnScreen to cancel a wrong-answer penalty.
+export async function consumeImmunity(profile: UserProfile): Promise<Partial<UserProfile>> {
+  const updates: Partial<UserProfile> = {
+    powerups: { ...profile.powerups, immunity: Math.max(0, profile.powerups.immunity - 1) },
+  };
+  await updateDoc(doc(db, 'users', profile.uid), updates);
+  return updates;
+}

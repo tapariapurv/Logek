@@ -162,6 +162,11 @@ export async function applyResultToProfile(
     lastActiveAt: Date.now(),
   };
 
+  // Coins: 1 per correct answer, +10 bonus on leveling up.
+  const leveledUp = levelInfo.level > profile.level;
+  const coinsEarned = (result === 'correct' ? 1 : 0) + (leveledUp ? 10 : 0);
+  if (coinsEarned > 0) updates.coins = profile.coins + coinsEarned;
+
   await updateDoc(doc(db, 'users', profile.uid), updates);
   return updates;
 }

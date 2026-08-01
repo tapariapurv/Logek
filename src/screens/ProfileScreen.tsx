@@ -9,8 +9,10 @@ import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { getVocabLevel, updateUserProfile } from '../services/auth';
+import { THEMES, POWERUPS, purchaseTheme, setActiveTheme, purchasePowerup } from '../services/rewards';
 import { formatNumber, formatDate } from '../utils/format';
 import toast from 'react-hot-toast';
+import type { ThemeId, PowerupId } from '../types';
 
 const DAILY_GOAL_PRESETS = [5, 10, 15, 20, 30];
 
@@ -39,6 +41,33 @@ export function ProfileScreen() {
     updateUserProfile(user.uid, { notifications: next }).catch(() =>
       toast.error('Could not save notification setting.')
     );
+  };
+
+  const handleThemeTap = async (themeId: ThemeId) => {
+    if (!user) return;
+    try {
+      if (user.unlockedThemes.includes(themeId)) {
+        const updates = await setActiveTheme(user, themeId);
+        updateUser(updates);
+      } else {
+        const updates = await purchaseTheme(user, themeId);
+        updateUser(updates);
+        toast.success('Theme unlocked!');
+      }
+    } catch (e) {
+      toast.error((e as Error).message ?? 'Could not update theme.');
+    }
+  };
+
+  const handleBuyPowerup = async (powerupId: PowerupId) => {
+    if (!user) return;
+    try {
+      const updates = await purchasePowerup(user, powerupId);
+      updateUser(updates);
+      toast.success('Purchased!');
+    } catch (e) {
+      toast.error((e as Error).message ?? 'Could not purchase.');
+    }
   };
 
   const handleSignOut = async () => {
@@ -133,6 +162,68 @@ export function ProfileScreen() {
               <p className="text-xs text-text-secondary mt-0.5">{label}</p>
             </div>
           ))}
+        </motion.div>
+
+        {/* Coins & Powerups */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.06 }}
+          className="card"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs text-text-muted uppercase tracking-wider">Rewards</p>
+            <Badge variant="accent">🪙 {formatNumber(user.coins)}</Badge>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {POWERUPS.map(p => (
+              <div key={p.id} className="rounded-2xl border border-white/8 p-3 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg">{p.emoji}</span>
+                  <span className="text-xs font-semibold text-text-primary">×{user.powerups[p.id]}</span>
+                </div>
+                <p className="text-xs text-text-secondary leading-snug">{p.description}</p>
+                <button
+                  onClick={() => handleBuyPowerup(p.id)}
+                  disabled={user.coins < p.cost}
+                  className="mt-1 text-xs font-semibold py-1.5 rounded-lg bg-accent/15 text-accent disabled:opacity-40 disabled:cursor-not-allowed active:opacity-70"
+                >
+                  Buy · 🪙{p.cost}
+                </button>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Themes */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.07 }}
+          className="card"
+        >
+          <p className="text-xs text-text-muted uppercase tracking-wider mb-3">Themes</p>
+          <div className="grid grid-cols-5 gap-2">
+            {THEMES.map(theme => {
+              const unlocked = user.unlockedThemes.includes(theme.id);
+              const active = user.activeTheme === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  onClick={() => handleThemeTap(theme.id)}
+                  className={`relative flex flex-col items-center gap-1 py-2 rounded-xl border transition-colors ${
+                    active ? 'border-accent' : 'border-white/8'
+                  }`}
+                >
+                  <span
+                    className="w-6 h-6 rounded-full"
+                    style={{ background: theme.colors.accent, opacity: unlocked ? 1 : 0.35 }}
+                  />
+                  <span className="text-[10px] text-text-secondary">{unlocked ? theme.name : `🪙${theme.cost}`}</span>
+                </button>
+              );
+            })}
+          </div>
         </motion.div>
 
         {/* Settings sections */}

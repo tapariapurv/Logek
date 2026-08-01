@@ -36,7 +36,9 @@ Logek learns your vocabulary level and adapts — showing you words that challen
 | 🔁 **Review Queue** | Unknown and weak words resurface on a spaced repetition schedule |
 | 🏆 **Achievements** | Milestones for streaks, mastery count, accuracy, and level |
 | 🔥 **Streaks** | Daily and weekly streaks with XP multipliers |
-| 🔐 **Google Sign-In** | One-tap auth, persistent sessions, account deletion |
+| 🔐 **Auth** | Google Sign-In + email/password (verification, password reset), persistent sessions, account deletion |
+| 🪙 **Coins & Powerups** | Earn coins per correct answer; spend on Streak Freeze and Immunity powerups |
+| 🎨 **Unlockable Themes** | Accent-color themes purchased with coins, applied instantly via CSS variables |
 
 ---
 
@@ -46,7 +48,10 @@ Logek learns your vocabulary level and adapts — showing you words that challen
 - **Styling** — Tailwind CSS + Framer Motion
 - **State** — Zustand
 - **Backend** — Firebase (Auth · Firestore · Analytics · Cloud Functions)
-- **Dictionary** — [Free Dictionary API](https://dictionaryapi.dev)
+- **Dictionary** — [Free Dictionary API](https://dictionaryapi.dev) (live definitions,
+  no key) — word *selection* draws from a ~6,000-word bank generated from macOS's
+  bundled Webster's dictionary, bucketed by difficulty (`src/data/wordBank.json`)
+- **Waitlist** — Google Apps Script + Sheets (see `docs/APPS_SCRIPT_SETUP.md`)
 - **PWA** — Installable, offline-capable via service worker
 
 ---

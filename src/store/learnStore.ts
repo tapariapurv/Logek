@@ -53,23 +53,36 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
   sessionStats: { correct: 0, incorrect: 0, unknown: 0, xpEarned: 0 },
 
   loadWords: async (userId: string, skillLevel: number) => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, words: [], currentIndex: 0 });
     try {
       const { min, max } = getDifficultyWindow(skillLevel);
       const wordStrings = await getWordsForLevel(userId, min, max, 15);
 
-      // Fetch sequentially — the free dictionary API errors out under
-      // concurrent bursts (503/500s), even in small batches. One at a
-      // time is slightly slower but reliably fills the queue.
-      const words: Word[] = [];
-      for (const w of wordStrings) {
-        const word = await getWord(w);
-        if (word) words.push(word);
+      // Load just the first word so the UI unblocks fast, then stream the
+      // rest in sequentially in the background — the free dictionary API
+      // errors out under concurrent bursts, so one-at-a-time is what's
+      // reliable, but the user shouldn't have to wait for all 15 up front.
+      let i = 0;
+      let first: Word | null = null;
+      while (!first && i < wordStrings.length) {
+        first = await getWord(wordStrings[i]);
+        i++;
       }
 
-      set({ words, currentIndex: 0, loading: false, phase: 'know_check' });
+      if (!first) {
+        set({ loading: false, error: 'Failed to load words. Check your connection.' });
+        return;
+      }
+
+      set({ words: [first], currentIndex: 0, loading: false, phase: 'know_check', loadingMore: true });
+
+      for (; i < wordStrings.length; i++) {
+        const word = await getWord(wordStrings[i]);
+        if (word) set(state => ({ words: [...state.words, word] }));
+      }
+      set({ loadingMore: false });
     } catch (e) {
-      set({ loading: false, error: 'Failed to load words. Check your connection.' });
+      set({ loading: false, loadingMore: false, error: 'Failed to load words. Check your connection.' });
     }
   },
 

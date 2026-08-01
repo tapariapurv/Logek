@@ -15,13 +15,16 @@ import { ProgressScreen } from './screens/ProgressScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { firebaseConfigured } from './services/firebase';
+import { applyThemeToDocument } from './services/rewards';
+import { resendVerificationEmail } from './services/auth';
+import toast from 'react-hot-toast';
 
 // ---- Feature flags ----
 // Set VITE_SHOW_WAITLIST=true to show waitlist instead of auth
 const SHOW_WAITLIST = import.meta.env.VITE_SHOW_WAITLIST === 'true';
 
 function App() {
-  const { user, initialized, loading, initialize } = useAuthStore();
+  const { user, initialized, loading, initialize, emailVerified } = useAuthStore();
   const [activeTab, setActiveTab] = useState<NavTab>('learn');
 
   // Initialize Firebase auth listener
@@ -29,6 +32,11 @@ function App() {
     const unsubscribe = initialize();
     return unsubscribe;
   }, []);
+
+  // Apply the user's unlocked theme (accent color) to the document
+  useEffect(() => {
+    if (user?.activeTheme) applyThemeToDocument(user.activeTheme);
+  }, [user?.activeTheme]);
 
   // Firebase not configured (secrets missing in CI) — show waitlist UI which
   // requires no backend to render, so the page is never blank
@@ -54,14 +62,16 @@ function App() {
   // Loading auth state
   if (!initialized || loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-bg-base">
-        <motion.div
-          animate={{ opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="text-3xl font-black text-gradient"
-        >
-          Logek
-        </motion.div>
+      <div className="app-shell-wrap flex-1 flex overflow-hidden">
+        <div className="app-shell flex-1 flex items-center justify-center bg-bg-base">
+          <motion.div
+            animate={{ opacity: [0.4, 1, 0.4] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+            className="text-3xl font-black text-gradient"
+          >
+            Logek
+          </motion.div>
+        </div>
       </div>
     );
   }
@@ -70,7 +80,11 @@ function App() {
   if (!user) {
     return (
       <>
-        <OnboardingScreen />
+        <div className="app-shell-wrap flex-1 flex overflow-hidden">
+          <div className="app-shell flex-1 flex flex-col overflow-hidden">
+            <OnboardingScreen />
+          </div>
+        </div>
         <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
       </>
     );
@@ -79,7 +93,8 @@ function App() {
   // Authenticated → main app
   return (
     <>
-      <div className="flex flex-col flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
+      <div className="app-shell-wrap flex-1 flex overflow-hidden">
+      <div className="app-shell flex flex-col flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
         {/* Screen header */}
         <div className="pt-safe flex-shrink-0">
           <div className="flex items-center justify-between px-4 h-14">
@@ -117,6 +132,18 @@ function App() {
           </div>
         </div>
 
+        {!emailVerified && (
+          <div className="flex-shrink-0 mx-4 mb-2 px-3 py-2 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-between gap-2">
+            <span className="text-xs text-warning">📧 Please verify your email address.</span>
+            <button
+              className="text-xs font-semibold text-warning underline flex-shrink-0"
+              onClick={() => resendVerificationEmail().then(() => toast.success('Verification email sent.')).catch(() => toast.error('Could not send email.'))}
+            >
+              Resend
+            </button>
+          </div>
+        )}
+
         {/* Main content */}
         <div className="flex-1 overflow-hidden flex flex-col min-h-0">
           <AnimatePresence mode="wait">
@@ -145,6 +172,7 @@ function App() {
 
         {/* Bottom navigation */}
         <BottomNav active={activeTab} onChange={setActiveTab} />
+      </div>
       </div>
 
       <Toaster

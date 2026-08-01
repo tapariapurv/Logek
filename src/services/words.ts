@@ -17,91 +17,18 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Word, DictionaryAPIResponse, DifficultyCategory } from '../types';
+import wordBankData from '../data/wordBank.json';
 
 const WORDS_COLLECTION = 'words';
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const DICT_API = 'https://api.dictionaryapi.dev/api/v2/entries/en';
 
-// ---- Curated word lists by difficulty ----
-// These are fallback pools used when the difficulty API isn't configured
-const WORD_POOLS: Record<DifficultyCategory, string[]> = {
-  beginner: [
-    'happy', 'sad', 'fast', 'slow', 'big', 'small', 'good', 'bad', 'easy', 'hard',
-    'warm', 'cold', 'bright', 'dark', 'clean', 'dirty', 'new', 'old', 'full', 'empty',
-    'loud', 'quiet', 'rich', 'poor', 'safe', 'dangerous', 'kind', 'cruel', 'brave', 'afraid',
-  ],
-  elementary: [
-    'anxious', 'curious', 'grateful', 'humble', 'patient', 'stubborn', 'vivid', 'crucial',
-    'fragile', 'genuine', 'hostile', 'modest', 'precise', 'subtle', 'versatile', 'ambiguous',
-    'benign', 'concise', 'diligent', 'earnest', 'fluent', 'gloomy', 'hasty', 'immense',
-    'jovial', 'keen', 'lucid', 'mellow', 'naive', 'obscure', 'prompt', 'quaint', 'robust',
-  ],
-  intermediate: [
-    'aberrant', 'acrimony', 'ameliorate', 'anomalous', 'apocryphal', 'arduous', 'ascetic',
-    'benevolent', 'cacophony', 'candid', 'caustic', 'circumspect', 'clandestine', 'cogent',
-    'complacent', 'complicit', 'concede', 'contentious', 'contrite', 'culpable', 'dearth',
-    'debilitate', 'decorous', 'deleterious', 'denounce', 'desolate', 'didactic', 'diffident',
-    'discern', 'disdain', 'disparate', 'dissemble', 'ebullient', 'egregious', 'elusive',
-    'eminent', 'empirical', 'enigmatic', 'ephemeral', 'equivocal', 'exacerbate', 'exculpate',
-  ],
-  advanced: [
-    'abstruse', 'acquiesce', 'adumbrate', 'alacrity', 'anachronism', 'anathema', 'antithesis',
-    'apropos', 'arcane', 'ardor', 'assiduous', 'astute', 'atavistic', 'attenuate', 'august',
-    'auspicious', 'avarice', 'Byzantine', 'capricious', 'capitulate', 'castigate', 'chicanery',
-    'cognizant', 'conflagration', 'conundrum', 'covet', 'cupidity', 'decadent', 'deft',
-    'demagogue', 'derisive', 'desultory', 'diaphanous', 'diffidence', 'dilettante', 'disabuse',
-    'discursive', 'dissonance', 'dogmatic', 'ebullience', 'effrontery', 'egregious', 'eleemosynary',
-    'enervate', 'ennui', 'equanimity', 'ersatz', 'esoteric', 'eulogy', 'evanescent', 'exigent',
-    'expedient', 'expunge', 'extemporaneous', 'fatuous', 'felicitous', 'fervid', 'flagrant',
-  ],
-  expert: [
-    'abeyance', 'abnegate', 'abscission', 'abstemious', 'accretion', 'acerbic', 'acumen',
-    'adventitious', 'aegis', 'aeonian', 'afflatus', 'agglomerate', 'allay', 'allegory',
-    'alluvial', 'ameliorate', 'amorphous', 'anachronistic', 'anfractuous', 'anodyne',
-    'antinomy', 'apocryphal', 'apothegm', 'apposite', 'apprise', 'arcadian', 'arrogate',
-    'asceticism', 'asperity', 'asseverate', 'attrition', 'augury', 'austerity', 'autodidact',
-    'baleful', 'bathos', 'beatitude', 'bifurcate', 'blandishment', 'bouleversement',
-    'bowdlerize', 'calumny', 'canard', 'captious', 'celerity', 'chimera', 'circumlocution',
-    'clamorous', 'clerisy', 'cogitation', 'colloquy', 'comity', 'concupiscent', 'confabulate',
-    'contumacious', 'contumely', 'convivial', 'crepuscular', 'culpatory', 'delectation',
-    'deliquesce', 'denouement', 'deracinate', 'desideratum', 'deus ex machina', 'dilatory',
-    'discombobulate', 'discomfit', 'dissipation', 'divagation', 'doyen', 'draconian',
-    'duress', 'élan', 'emolument', 'encomium', 'endemic', 'enervation', 'engross',
-    'equivocate', 'erudition', 'eschew', 'etiolated', 'excoriate', 'execrate', 'exiguous',
-    'expatiate', 'expostulate', 'expurgate', 'extirpate', 'fecund', 'febrile', 'filibuster',
-    'flummery', 'foment', 'fortuitous', 'fractious', 'fulminate', 'galvanize', 'garrulous',
-    'gauche', 'gestation', 'grandiloquent', 'gregarious', 'guileless', 'gustatory',
-    'halcyon', 'harangue', 'harridan', 'hegemony', 'heresy', 'histrionic', 'hubris',
-    'hypocrisy', 'iconoclast', 'ignominious', 'immutable', 'impecunious', 'impugn',
-    'inarticulate', 'inchoate', 'incipient', 'inimical', 'iniquitous', 'insipid',
-    'intransigent', 'inveterate', 'iridescent', 'jeremiad', 'lachrymose', 'laconic',
-    'languid', 'lassitude', 'latent', 'loquacious', 'lucid', 'lugubrious', 'luminous',
-    'machiavellian', 'magnanimous', 'malevolent', 'malfeasance', 'malleable', 'mendacious',
-    'meretricious', 'mercurial', 'metamorphosis', 'misanthrope', 'mitigate', 'modicum',
-    'moribund', 'munificent', 'myopic', 'nebulous', 'nefarious', 'neologism', 'nihilism',
-    'nocturnal', 'obdurate', 'obfuscate', 'obsequious', 'obstreperous', 'officious',
-    'oleaginous', 'ominous', 'onerous', 'opaque', 'opprobrious', 'oscillate', 'ostensible',
-    'ostentatious', 'paean', 'palliate', 'panacea', 'panegyric', 'paradigm', 'paradox',
-    'pariah', 'parsimony', 'partisan', 'pastoral', 'pathological', 'paucity', 'peccadillo',
-    'pedantic', 'pejorative', 'penitent', 'perfidious', 'perfunctory', 'perspicacious',
-    'pertinacious', 'petulant', 'philistine', 'phlegmatic', 'picaresque', 'piquant',
-    'pithy', 'placate', 'platitude', 'plethora', 'poignant', 'polemic', 'pompous',
-    'ponderous', 'portentous', 'pragmatic', 'precipitous', 'precocious', 'preponderate',
-    'presuppose', 'prevaricate', 'pristine', 'probity', 'proclivity', 'profligate',
-    'propitious', 'prosaic', 'proscribe', 'punctilious', 'quagmire', 'querulous',
-    'quixotic', 'quotidian', 'rancorous', 'rapacious', 'ratiocinate', 'recalcitrant',
-    'rectitude', 'redolent', 'refractory', 'remonstrate', 'renounce', 'reprobate',
-    'reproach', 'repudiate', 'resentment', 'resilient', 'restive', 'reticent',
-    'reverent', 'rhetoric', 'risible', 'sacrosanct', 'sagacious', 'salient',
-    'sanctimonious', 'sanguine', 'sardonic', 'saturnine', 'scrupulous', 'sedulous',
-    'serendipity', 'sycophantic', 'tendentious', 'tergiversate', 'timorous',
-    'torpid', 'tortuous', 'truculent', 'turbid', 'turgid', 'ubiquitous',
-    'umbrage', 'unctuous', 'usurp', 'variegated', 'venal', 'veneration',
-    'veracious', 'verbose', 'vicarious', 'vicissitudes', 'vigilant', 'virulent',
-    'vitriolic', 'vituperate', 'vociferous', 'voluble', 'wanton', 'whimsical',
-    'zealotry', 'zenith', 'zephyr',
-  ],
-};
+// ---- Word pool ----
+// Generated from macOS's bundled Webster's dictionary (/usr/share/dict/words,
+// public domain), bucketed by the same difficulty heuristic used below.
+// ~1200 words per tier instead of a small hand-picked list.
+const WORD_POOLS: Record<DifficultyCategory, string[]> = wordBankData as Record<DifficultyCategory, string[]>;
+
 
 // ---- Difficulty scoring (fallback when no API) ----
 function estimateDifficulty(word: string): { score: number; category: DifficultyCategory } {

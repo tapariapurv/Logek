@@ -31,6 +31,31 @@ export interface UserProfile {
   // Settings
   dailyGoal: number; // words per day
   notifications: boolean;
+  // Gamification: currency, powerups, cosmetics
+  coins: number;
+  powerups: { streakFreeze: number; immunity: number };
+  unlockedThemes: string[];
+  activeTheme: string;
+}
+
+// ---- Shop / rewards ----
+export type ThemeId = 'midnight' | 'forest' | 'sunset' | 'ocean' | 'royal';
+
+export interface ThemeDef {
+  id: ThemeId;
+  name: string;
+  cost: number;
+  colors: { accent: string; accentDark: string };
+}
+
+export type PowerupId = 'streakFreeze' | 'immunity';
+
+export interface PowerupDef {
+  id: PowerupId;
+  name: string;
+  emoji: string;
+  cost: number;
+  description: string;
 }
 
 export type VocabularyLevel =
