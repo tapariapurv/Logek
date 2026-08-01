@@ -35,6 +35,25 @@ function isValidEmail_(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+// Best-effort — a failed send must never block the waitlist signup itself.
+function sendConfirmationEmail_(email) {
+  try {
+    MailApp.sendEmail({
+      to: email,
+      subject: "You're on the Logek waitlist",
+      htmlBody:
+        '<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;color:#1a1a1a">' +
+        '<h2 style="font-weight:normal">You\'re on the list.</h2>' +
+        '<p>Thanks for signing up for Logek — a vocabulary app built around words worth keeping.</p>' +
+        '<p>We\'ll email you the moment early access opens. No spam before then.</p>' +
+        '<p style="color:#666;font-size:13px;margin-top:32px">— The Logek team</p>' +
+        '</div>',
+    });
+  } catch (err) {
+    console.error('Confirmation email failed: ' + err.message);
+  }
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -62,6 +81,7 @@ function doPost(e) {
     }
 
     sheet.appendRow([email, new Date(), source]);
+    sendConfirmationEmail_(email);
 
     return jsonResponse_({
       success: true,
