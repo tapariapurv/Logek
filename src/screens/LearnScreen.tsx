@@ -180,15 +180,15 @@ export function LearnScreen() {
       </div>
 
       <div className="px-4 pb-6 relative">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="popLayout">
           {/* PHASE: Know Check */}
           {phase === 'know_check' && (
             <motion.div
               key={`know-${currentIndex}`}
-              initial={{ opacity: 0, x: 60 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -60 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
+              initial={{ opacity: 0, x: 40, scale: 0.98 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -40, scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.7 }}
             >
               <WordCard word={currentWord} />
               <div className="flex gap-3 mt-4">
@@ -212,10 +212,10 @@ export function LearnScreen() {
           {phase === 'challenge' && challenge && (
             <motion.div
               key="challenge"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.7 }}
               className="relative"
             >
               <XPPopup xp={xpAmount} visible={showXP} />
@@ -285,10 +285,10 @@ export function LearnScreen() {
           {phase === 'definition' && (
             <motion.div
               key="definition"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.35 }}
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.7 }}
             >
               <WordDefinitionCard word={currentWord} />
               <Button variant="primary" fullWidth onClick={handleNext} className="mt-4">
@@ -317,7 +317,7 @@ export function LearnScreen() {
 // ---- Word Card Component ----
 function WordCard({ word }: { word: import('../types').Word }) {
   return (
-    <div className="card min-h-[56vw] flex flex-col justify-between mt-2">
+    <div className="card min-h-[280px] sm:min-h-[320px] flex flex-col justify-between mt-2">
       <div className="flex items-center justify-between">
         <Badge variant="default">{capitalize(word.partOfSpeech)}</Badge>
         <Badge
