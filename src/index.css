@@ -71,20 +71,18 @@ body {
   overflow: hidden;
 }
 
-/* Phone-frame the app (not the waitlist landing page) on larger screens
-   instead of stretching mobile-first UI edge-to-edge. */
-@media (min-width: 640px) {
-  .app-shell-wrap {
-    justify-content: center;
-    background: #000;
-  }
-  .app-shell {
-    max-width: 480px;
-    width: 100%;
-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
-    border-left: 1px solid rgba(255, 255, 255, 0.06);
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
-  }
+/* Responsive shell (not the waitlist landing page): content widens with
+   the viewport up to a comfortable reading/app width instead of either
+   stretching edge-to-edge or getting stuck in a narrow phone column. */
+.app-shell-wrap {
+  justify-content: center;
+}
+.app-shell {
+  width: 100%;
+  max-width: 1080px;
+}
+@media (min-width: 768px) {
+  .app-shell-wrap { padding: 0 24px; }
 }
 
 /* Scrollbar */
