@@ -57,12 +57,15 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
     try {
       const { min, max } = getDifficultyWindow(skillLevel);
       const wordStrings = await getWordsForLevel(userId, min, max, 15);
-      const wordPromises = wordStrings.map(w => getWord(w));
-      const resolved = await Promise.allSettled(wordPromises);
-      const words = resolved
-        .filter((r): r is PromiseFulfilledResult<Word | null> => r.status === 'fulfilled')
-        .map(r => r.value)
-        .filter((w): w is Word => w !== null);
+
+      // Fetch sequentially — the free dictionary API errors out under
+      // concurrent bursts (503/500s), even in small batches. One at a
+      // time is slightly slower but reliably fills the queue.
+      const words: Word[] = [];
+      for (const w of wordStrings) {
+        const word = await getWord(w);
+        if (word) words.push(word);
+      }
 
       set({ words, currentIndex: 0, loading: false, phase: 'know_check' });
     } catch (e) {

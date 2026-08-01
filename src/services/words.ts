@@ -127,9 +127,28 @@ function estimateDifficulty(word: string): { score: number; category: Difficulty
 }
 
 // ---- Fetch word from Free Dictionary API ----
+// The free API rejects bursts of concurrent requests (connection resets /
+// transient 500s), so a failed request gets one retry after a short delay.
+async function fetchWithRetry(url: string, retries = 3, delayMs = 400): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    if (retries <= 0) throw e;
+    await new Promise(r => setTimeout(r, delayMs));
+    return fetchWithRetry(url, retries - 1, delayMs * 2);
+  }
+  // 429/5xx are transient under load — a 404 (word not found) is not.
+  if ((res.status === 429 || res.status >= 500) && retries > 0) {
+    await new Promise(r => setTimeout(r, delayMs));
+    return fetchWithRetry(url, retries - 1, delayMs * 2);
+  }
+  return res;
+}
+
 async function fetchFromAPI(word: string): Promise<Word | null> {
   try {
-    const res = await fetch(`${DICT_API}/${encodeURIComponent(word)}`);
+    const res = await fetchWithRetry(`${DICT_API}/${encodeURIComponent(word)}`);
     if (!res.ok) return null;
 
     const data: DictionaryAPIResponse[] = await res.json();
@@ -205,20 +224,29 @@ export async function getWord(wordStr: string): Promise<Word | null> {
   const id = wordStr.toLowerCase().trim();
   const ref = doc(db, WORDS_COLLECTION, id);
 
-  // Check cache
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
-    const cached = snap.data() as Word;
-    const age = Date.now() - (cached.fetchedAt ?? 0);
-    if (age < CACHE_TTL_MS) return cached;
+  // Check cache — best-effort; a Firestore hiccup shouldn't block fetching
+  // the word from the dictionary API.
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const cached = snap.data() as Word;
+      const age = Date.now() - (cached.fetchedAt ?? 0);
+      if (age < CACHE_TTL_MS) return cached;
+    }
+  } catch (e) {
+    console.warn('[Words] Cache read failed for:', id, e);
   }
 
   // Fetch fresh
   const wordData = await fetchFromAPI(id);
   if (!wordData) return null;
 
-  // Cache in Firestore
-  await setDoc(ref, wordData);
+  // Cache in Firestore — best-effort, never blocks returning the word.
+  try {
+    await setDoc(ref, wordData);
+  } catch (e) {
+    console.warn('[Words] Cache write failed for:', id, e);
+  }
   return wordData;
 }
 
