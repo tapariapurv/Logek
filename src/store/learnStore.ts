@@ -170,8 +170,11 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
     const isCorrect = answer === challenge.correctAnswer;
     const result: 'correct' | 'incorrect' = isCorrect ? 'correct' : 'incorrect';
 
+    // Stay in 'challenge' phase — the UI shows correct/incorrect feedback
+    // inline there (driven by lastResult + selectedOption). Switching phase
+    // away from 'challenge' here made the screen go blank on every answer,
+    // since the 'result' phase has no UI of its own.
     set(state => ({
-      phase: 'result',
       lastResult: result,
       sessionStats: {
         ...state.sessionStats,
