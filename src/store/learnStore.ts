@@ -14,7 +14,8 @@ import { getDifficultyWindow } from '../services/learning';
 // next candidate if one word fails) rather than blocking on the whole set.
 async function resolveWordQueue(
   wordStrings: string[],
-  set: (partial: Partial<LearnStore> | ((state: LearnStore) => Partial<LearnStore>)) => void
+  set: (partial: Partial<LearnStore> | ((state: LearnStore) => Partial<LearnStore>)) => void,
+  get: () => LearnStore
 ): Promise<void> {
   const cached = await getCachedWords(wordStrings);
   const initial = wordStrings.map(w => cached.get(w.toLowerCase().trim())).filter((w): w is Word => !!w);
@@ -42,7 +43,15 @@ async function resolveWordQueue(
     const batch = missing.slice(i, i + CONCURRENCY);
     const resolved = await Promise.all(batch.map(w => getWord(w)));
     const newWords = resolved.filter((w): w is Word => !!w);
-    if (newWords.length > 0) set(state => ({ words: [...state.words, ...newWords] }));
+    if (newWords.length > 0) {
+      set(state => ({ words: [...state.words, ...newWords] }));
+      // If the user caught up to the queue and was waiting, advance now
+      // that there's actually a next word instead of leaving them stuck.
+      const state = get();
+      if (state.waitingForMore && state.currentIndex + 1 < state.words.length) {
+        set({ currentIndex: state.currentIndex + 1, phase: 'know_check', challenge: null, lastResult: null, waitingForMore: false });
+      }
+    }
   }
   set({ loadingMore: false });
 }
@@ -60,6 +69,7 @@ interface LearnStore {
   currentIndex: number;
   loading: boolean;
   loadingMore: boolean;
+  waitingForMore: boolean;
   error: string | null;
 
   // Interaction state machine
@@ -86,6 +96,7 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
   currentIndex: 0,
   loading: false,
   loadingMore: false,
+  waitingForMore: false,
   error: null,
   phase: 'know_check',
   challenge: null,
@@ -97,10 +108,11 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
     try {
       const { min, max } = getDifficultyWindow(skillLevel);
       const wordStrings = await getWordsForLevel(userId, min, max, 15);
-      await resolveWordQueue(wordStrings, set);
+      await resolveWordQueue(wordStrings, set, get);
     } catch (e) {
       console.error('[learnStore] loadWords failed:', e);
-      set({ loading: false, loadingMore: false, error: 'Failed to load words. Check your connection.' });
+      set({ loading: false, loadingMore: false,
+  waitingForMore: false, error: 'Failed to load words. Check your connection.' });
     }
   },
 
@@ -112,21 +124,28 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
         set({ loading: false, error: 'This list is empty.' });
         return;
       }
-      await resolveWordQueue(words, set);
+      await resolveWordQueue(words, set, get);
     } catch (e) {
       console.error('[learnStore] loadWordsFromList failed:', e);
-      set({ loading: false, loadingMore: false, error: 'Failed to load words. Check your connection.' });
+      set({ loading: false, loadingMore: false,
+  waitingForMore: false, error: 'Failed to load words. Check your connection.' });
     }
   },
 
   nextWord: () => {
-    const { words, currentIndex } = get();
+    const { words, currentIndex, loadingMore } = get();
     const nextIndex = currentIndex + 1;
     if (nextIndex < words.length) {
       set({ currentIndex: nextIndex, phase: 'know_check', challenge: null, lastResult: null });
+    } else if (loadingMore) {
+      // Ran out of already-loaded words while more are still streaming in
+      // from the background fetch — wait for them instead of silently
+      // looping back to word #1, which looked like the app freezing/
+      // repeating rather than what was actually happening.
+      set({ waitingForMore: true });
     } else {
-      // End of queue — could trigger reload
-      set({ currentIndex: 0, phase: 'know_check', challenge: null, lastResult: null });
+      // Genuinely out of words — restart the queue.
+      set({ currentIndex: 0, phase: 'know_check', challenge: null, lastResult: null, waitingForMore: false });
     }
   },
 

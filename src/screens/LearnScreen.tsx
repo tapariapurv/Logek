@@ -26,7 +26,7 @@ import toast from 'react-hot-toast';
 export function LearnScreen() {
   const { user, updateUser } = useAuthStore();
   const {
-    words, currentIndex, loading, error,
+    words, currentIndex, loading, error, waitingForMore,
     phase, challenge, lastResult,
     sessionStats,
     loadWords, nextWord, startChallenge, submitAnswer, showDefinition, addXP,
@@ -138,6 +138,19 @@ export function LearnScreen() {
       <span className="text-4xl">😕</span>
       <p className="text-text-secondary">{error}</p>
       <Button onClick={() => user && loadWords(user.uid, user.vocabularyScore)}>Try Again</Button>
+    </div>
+  );
+
+  if (waitingForMore) return (
+    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
+      <motion.div
+        animate={{ opacity: [0.4, 1, 0.4] }}
+        transition={{ duration: 1.2, repeat: Infinity }}
+        className="text-3xl"
+      >
+        ⚡
+      </motion.div>
+      <p className="text-text-secondary">Fetching your next word…</p>
     </div>
   );
 
