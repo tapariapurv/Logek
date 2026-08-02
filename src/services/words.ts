@@ -174,9 +174,39 @@ async function fetchFromAPI(word: string): Promise<Word | null> {
   }
 }
 
-// ---- Get word (cache-first) ----
+// ---- Static pre-seeded metadata (public/data/words-<category>.json) ----
+// Bundled as plain static assets (not part of the JS bundle) rather than
+// Firestore documents, so the first 750+ words per tier resolve with a
+// single cached HTTP fetch and zero network round-trip to Firestore/the
+// dictionary API on every fresh device.
+const localCategoryCache = new Map<DifficultyCategory, Promise<Record<string, Word>>>();
+
+function loadLocalCategory(category: DifficultyCategory): Promise<Record<string, Word>> {
+  let promise = localCategoryCache.get(category);
+  if (!promise) {
+    const base = import.meta.env.BASE_URL ?? '/';
+    promise = fetch(`${base}data/words-${category}.json`)
+      .then(res => (res.ok ? res.json() : {}))
+      .catch(() => ({}));
+    localCategoryCache.set(category, promise);
+  }
+  return promise;
+}
+
+async function getFromLocalBank(id: string): Promise<Word | null> {
+  const category = WORD_CATEGORY_LOOKUP.get(id);
+  if (!category) return null;
+  const data = await loadLocalCategory(category);
+  return data[id] ?? null;
+}
+
+// ---- Get word (local bank → Firestore cache → live API) ----
 export async function getWord(wordStr: string): Promise<Word | null> {
   const id = wordStr.toLowerCase().trim();
+
+  const local = await getFromLocalBank(id);
+  if (local) return local;
+
   const ref = doc(db, WORDS_COLLECTION, id);
 
   // Check cache — best-effort; a Firestore hiccup shouldn't block fetching
@@ -212,17 +242,28 @@ export async function getWord(wordStr: string): Promise<Word | null> {
 // is shared) appear near-instantly.
 export async function getCachedWords(wordStrs: string[]): Promise<Map<string, Word>> {
   const ids = wordStrs.map(w => w.toLowerCase().trim());
+  const map = new Map<string, Word>();
+
+  // Local static bank first — no network round-trip beyond a cached
+  // per-category JSON fetch, and covers the large majority of words.
+  const remaining: string[] = [];
+  const localResults = await Promise.all(ids.map(id => getFromLocalBank(id)));
+  localResults.forEach((word, i) => {
+    if (word) map.set(ids[i], word);
+    else remaining.push(ids[i]);
+  });
+  if (remaining.length === 0) return map;
+
   const results = await Promise.all(
-    ids.map(id =>
+    remaining.map(id =>
       getDoc(doc(db, WORDS_COLLECTION, id))
         .then(snap => (snap.exists() ? (snap.data() as Word) : null))
         .catch(() => null)
     )
   );
-  const map = new Map<string, Word>();
   results.forEach((word, i) => {
     if (word && Date.now() - (word.fetchedAt ?? 0) < CACHE_TTL_MS) {
-      map.set(ids[i], word);
+      map.set(remaining[i], word);
     }
   });
   return map;
