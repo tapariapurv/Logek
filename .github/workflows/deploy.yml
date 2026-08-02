@@ -45,7 +45,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: "990759258357"
           VITE_FIREBASE_APP_ID: 1:990759258357:web:4422674d7edc28d4939dbc
           VITE_FIREBASE_MEASUREMENT_ID: G-R0HB948YYQ
-          VITE_SHOW_WAITLIST: "true"
+          VITE_SHOW_WAITLIST: "false"
           VITE_APPS_SCRIPT_URL: ${{ secrets.VITE_APPS_SCRIPT_URL }}
         run: npm run build
 
