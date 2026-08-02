@@ -44,6 +44,13 @@ service cloud.firestore {
       allow read, write: if isOwner(uid);
     }
 
+    // ---- Custom Word Lists ----
+    // Each user owns their own word lists subcollection
+    match /users/{uid}/wordLists/{listId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && notTooLarge(request.resource.data, 10240);
+    }
+
     // ---- Achievements ----
     match /achievements/{uid}/earned/{achievementId} {
       allow read: if isOwner(uid);

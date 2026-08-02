@@ -37,26 +37,45 @@ const DICT_API = 'https://api.dictionaryapi.dev/api/v2/entries/en';
 const WORD_POOLS: Record<DifficultyCategory, string[]> = wordBankData as Record<DifficultyCategory, string[]>;
 
 
-// ---- Difficulty scoring (fallback when no API) ----
-function estimateDifficulty(word: string): { score: number; category: DifficultyCategory } {
+// ---- Difficulty lookup ----
+// beginner/elementary/intermediate are bucketed by real word-frequency rank
+// (common words are easy); advanced/expert by length+syllable complexity
+// (genuinely rare vocabulary isn't in a top-10k frequency list anyway).
+// A reverse lookup from the generated word bank is authoritative — the old
+// length/syllable-only heuristic mis-scored plenty of short-but-obscure
+// words (e.g. "abfarad") as easy just because they were short.
+const CATEGORY_SCORE: Record<DifficultyCategory, number> = {
+  beginner: 1, elementary: 3, intermediate: 5, advanced: 7, expert: 9,
+};
+const WORD_CATEGORY_LOOKUP = new Map<string, DifficultyCategory>();
+for (const cat of Object.keys(WORD_POOLS) as DifficultyCategory[]) {
+  for (const w of WORD_POOLS[cat]) WORD_CATEGORY_LOOKUP.set(w, cat);
+}
+
+function estimateDifficultyHeuristic(word: string): number {
   const len = word.length;
-  // Simple heuristic: length + syllable count approximation
   const syllables = word
     .toLowerCase()
-    .replace(/[aeiou]{2,}/g, 'a') // coalesce vowel clusters
+    .replace(/[aeiou]{2,}/g, 'a')
     .split('')
     .filter(c => 'aeiou'.includes(c)).length || 1;
-
   const raw = (len * 0.3 + syllables * 0.7);
-  const score = Math.min(10, Math.max(0, (raw - 2) * 1.2));
+  return Math.min(10, Math.max(0, (raw - 2) * 1.2));
+}
 
+function estimateDifficulty(word: string): { score: number; category: DifficultyCategory } {
+  const known = WORD_CATEGORY_LOOKUP.get(word.toLowerCase());
+  if (known) return { score: CATEGORY_SCORE[known], category: known };
+
+  // Not in our bank (e.g. a word typed into a custom list) — fall back to
+  // the heuristic so it still gets a reasonable difficulty estimate.
+  const score = estimateDifficultyHeuristic(word);
   let category: DifficultyCategory;
   if (score < 2) category = 'beginner';
   else if (score < 4) category = 'elementary';
   else if (score < 6) category = 'intermediate';
   else if (score < 8) category = 'advanced';
   else category = 'expert';
-
   return { score, category };
 }
 

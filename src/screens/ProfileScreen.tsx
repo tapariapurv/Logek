@@ -3,26 +3,74 @@
 // User info, settings, sign out, account deletion.
 // ============================================================
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../store/authStore';
+import { useLearnStore } from '../store/learnStore';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { getVocabLevel, updateUserProfile } from '../services/auth';
 import { THEMES, POWERUPS, purchaseTheme, setActiveTheme, purchasePowerup } from '../services/rewards';
+import { getWordLists, createWordList, deleteWordList } from '../services/wordLists';
 import { formatNumber, formatDate } from '../utils/format';
 import toast from 'react-hot-toast';
-import type { ThemeId, PowerupId } from '../types';
+import type { ThemeId, PowerupId, WordList } from '../types';
 
 const DAILY_GOAL_PRESETS = [5, 10, 15, 20, 30];
 
-export function ProfileScreen() {
+export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void }) {
   const { user, signOut, deleteAccount, updateUser } = useAuthStore();
+  const loadWordsFromList = useLearnStore(s => s.loadWordsFromList);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [lists, setLists] = useState<WordList[]>([]);
+  const [showNewList, setShowNewList] = useState(false);
+  const [newListName, setNewListName] = useState('');
+  const [newListWords, setNewListWords] = useState('');
+  const [savingList, setSavingList] = useState(false);
+
+  useEffect(() => {
+    if (user) getWordLists(user.uid).then(setLists).catch(() => {});
+  }, [user?.uid]);
 
   if (!user) return null;
+
+  const handleCreateList = async () => {
+    const words = newListWords.split(/[,\n]/).map(w => w.trim()).filter(Boolean);
+    if (!newListName.trim() || words.length === 0) {
+      toast.error('Give the list a name and at least one word.');
+      return;
+    }
+    setSavingList(true);
+    try {
+      const list = await createWordList(user.uid, newListName, words);
+      setLists(prev => [list, ...prev]);
+      setShowNewList(false);
+      setNewListName('');
+      setNewListWords('');
+      toast.success('List created!');
+    } catch {
+      toast.error('Could not create list.');
+    } finally {
+      setSavingList(false);
+    }
+  };
+
+  const handleDeleteList = async (id: string) => {
+    try {
+      await deleteWordList(user.uid, id);
+      setLists(prev => prev.filter(l => l.id !== id));
+    } catch {
+      toast.error('Could not delete list.');
+    }
+  };
+
+  const handlePracticeList = async (list: WordList) => {
+    toast.success(`Practicing "${list.name}"…`);
+    onPracticeList?.();
+    await loadWordsFromList(list.words);
+  };
 
   const vocabInfo = getVocabLevel(user.vocabularyScore);
 
@@ -193,6 +241,75 @@ export function ProfileScreen() {
               </div>
             ))}
           </div>
+        </motion.div>
+
+        {/* My Word Lists */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.065 }}
+          className="card"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs text-text-muted uppercase tracking-wider">My Word Lists</p>
+            <button
+              onClick={() => setShowNewList(v => !v)}
+              className="text-xs font-semibold text-accent"
+            >
+              {showNewList ? 'Cancel' : '+ New list'}
+            </button>
+          </div>
+
+          {showNewList && (
+            <div className="flex flex-col gap-2 mb-3">
+              <input
+                placeholder="List name (e.g. GRE Words)"
+                value={newListName}
+                onChange={e => setNewListName(e.target.value)}
+                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+              />
+              <textarea
+                placeholder="Words, separated by commas or new lines"
+                value={newListWords}
+                onChange={e => setNewListWords(e.target.value)}
+                rows={3}
+                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50 resize-none"
+              />
+              <Button size="sm" loading={savingList} onClick={handleCreateList}>Save list</Button>
+            </div>
+          )}
+
+          {lists.length === 0 ? (
+            <p className="text-xs text-text-muted">
+              Build your own list (e.g. words from a book, a test prep set) and practice just those instead of the adaptive queue.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {lists.map(list => (
+                <div key={list.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/8 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-text-primary font-medium truncate">{list.name}</p>
+                    <p className="text-xs text-text-muted">{list.words.length} words</p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <button
+                      onClick={() => handlePracticeList(list)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-accent/15 text-accent active:opacity-70"
+                    >
+                      Practice
+                    </button>
+                    <button
+                      onClick={() => handleDeleteList(list.id)}
+                      className="text-xs text-text-muted active:opacity-70"
+                      aria-label="Delete list"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </motion.div>
 
         {/* Themes */}

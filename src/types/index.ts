@@ -255,3 +255,12 @@ export interface AdaptiveState {
   updateSkill: (result: 'correct' | 'incorrect' | 'unknown', wordDifficulty: number) => void;
   getDifficultyWindow: () => { min: number; max: number };
 }
+
+// --- Custom word lists ---
+export interface WordList {
+  id: string;
+  uid: string;
+  name: string;
+  words: string[];
+  createdAt: number;
+}

@@ -168,7 +168,7 @@ function App() {
             )}
             {activeTab === 'profile' && (
               <motion.div key="profile" className="flex-1 flex flex-col overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                <ProfileScreen />
+                <ProfileScreen onPracticeList={() => setActiveTab('learn')} />
               </motion.div>
             )}
           </AnimatePresence>
