@@ -103,6 +103,10 @@ function App() {
         <BottomNav active={activeTab} onChange={setActiveTab} className="order-last lg:order-first" />
 
         <div className="flex flex-col flex-1 overflow-hidden min-h-0 lg:min-w-0">
+        {/* Content column — the sidebar/shell spans the full window, but text
+            content itself stays at a comfortable reading width instead of
+            stretching edge-to-edge on wide screens. */}
+        <div className="flex flex-col flex-1 overflow-hidden min-h-0 w-full max-w-3xl mx-auto">
         {/* Screen header */}
         <div className="pt-safe flex-shrink-0">
           <div className="flex items-center justify-between px-4 h-14">
@@ -183,6 +187,7 @@ function App() {
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
         </div>
         </div>
       </div>

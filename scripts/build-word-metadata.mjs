@@ -22,10 +22,17 @@ function estimateDifficulty(word, category) {
   return { score: CATEGORY_SCORE[category], category };
 }
 
+// Same obscure-sense heuristic as src/services/words.ts#OBSCURE_DEFINITION_PATTERN
+// — keep these two in sync.
+const OBSCURE_DEFINITION_PATTERN =
+  /subdivision of currency|monetary unit|unit of currency|former currency|coin (used|equal)|cent(im)?o\b|\bkopek\b|obsolete (form|spelling)|archaic (form|spelling)|alternative (form|spelling) of|dialectal form of|used chiefly in|\ba surname\b|\ba genus of|\ba village in|\ba town in|\ba district in|\ba municipality in|\bplural of\b|\binitialism of\b|\babbreviation of\b|\bacronym of\b|\bslang\b|\bvulgar\b|\bderogatory\b|\bnonstandard\b|\bobsolete\b|\barchaic\b|\bdated\b|\bdialect(al)?\b|\bcounterfeit\b|\(definite, with/i;
+
 function parseEntry(word, category, data) {
-  const entry = data[0];
-  const meanings = entry.meanings ?? [];
-  const definitions = meanings.flatMap(m =>
+  // Merge meanings across every homograph entry — data[0] alone can discard
+  // a better/more common sense that Wiktionary filed under a later entry.
+  const meanings = data.flatMap(entry => entry.meanings ?? []);
+  const primaryEntry = data[0];
+  let definitions = meanings.flatMap(m =>
     m.definitions.map(d => ({
       partOfSpeech: m.partOfSpeech,
       definition: d.definition,
@@ -34,6 +41,10 @@ function parseEntry(word, category, data) {
       antonyms: d.antonyms,
     }))
   );
+  definitions = [
+    ...definitions.filter(d => !OBSCURE_DEFINITION_PATTERN.test(d.definition)),
+    ...definitions.filter(d => OBSCURE_DEFINITION_PATTERN.test(d.definition)),
+  ];
   const allSynonyms = [...new Set([
     ...meanings.flatMap(m => m.synonyms ?? []),
     ...meanings.flatMap(m => m.definitions.flatMap(d => d.synonyms ?? [])),
@@ -46,14 +57,17 @@ function parseEntry(word, category, data) {
     .flatMap(m => m.definitions.map(d => d.example ?? ''))
     .filter(Boolean)
     .slice(0, 5);
-  const phonetic = entry.phonetic ?? entry.phonetics?.find(p => p.text)?.text ?? null;
-  const difficulty = estimateDifficulty(entry.word, category);
+  const phonetic =
+    data.map(e => e.phonetic).find(Boolean) ??
+    data.flatMap(e => e.phonetics ?? []).find(p => p.text)?.text ??
+    null;
+  const difficulty = estimateDifficulty(primaryEntry.word, category);
 
   return {
-    id: entry.word.toLowerCase(),
-    word: entry.word,
+    id: primaryEntry.word.toLowerCase(),
+    word: primaryEntry.word,
     phonetic,
-    partOfSpeech: meanings[0]?.partOfSpeech ?? 'unknown',
+    partOfSpeech: definitions[0]?.partOfSpeech ?? meanings[0]?.partOfSpeech ?? 'unknown',
     definitions,
     synonyms: allSynonyms,
     antonyms: allAntonyms,

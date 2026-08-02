@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0c0e13" />
+    <meta name="theme-color" content="#f7f8fa" />
     <meta name="description" content="Logek — Words worth keeping" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,8 +19,17 @@
     <title>Logek — Words worth keeping</title>
     <style>
       *{margin:0;padding:0;box-sizing:border-box}
-      html,body,#root{height:100%;background:#0c0e13}
+      html,body,#root{height:100%;background:#f7f8fa}
+      html[data-mode="dark"],html[data-mode="dark"] body,html[data-mode="dark"] #root{background:#0c0e13}
     </style>
+    <!-- Apply the saved light/dark preference before first paint, so there's
+         no flash of the wrong background while the app JS boots. -->
+    <script>
+      (function () {
+        var mode = localStorage.getItem('logek-color-mode') === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-mode', mode);
+      })();
+    </script>
     <!-- Kill any lingering service workers from previous deployments -->
     <script>
       if ('serviceWorker' in navigator) {

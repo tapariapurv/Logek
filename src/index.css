@@ -93,13 +93,17 @@ body {
 
 /* Responsive shell (not the waitlist landing page): content widens with
    the viewport up to a comfortable reading/app width instead of either
-   stretching edge-to-edge or getting stuck in a narrow phone column. */
+   stretching edge-to-edge or getting stuck in a narrow phone column. The
+   margin outside the shell (on very wide screens) matches the theme
+   background rather than a hardcoded color, so it never looks like unused
+   dead space. */
 .app-shell-wrap {
   justify-content: center;
+  background: var(--bg);
 }
 .app-shell {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1600px;
 }
 @media (min-width: 768px) {
   .app-shell-wrap { padding: 0 24px; }

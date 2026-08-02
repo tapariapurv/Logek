@@ -99,6 +99,16 @@ async function fetchWithRetry(url: string, retries = 3, delayMs = 400): Promise<
   return res;
 }
 
+// Wiktionary (the source behind api.dictionaryapi.dev) often returns a word
+// as several homograph *entries* — e.g. "sent" comes back as the Estonian
+// currency subdivision AND separately as a "scent" variant, with neither
+// entry containing the actual "past tense of send" sense. Whichever entry
+// happens to be first is often the more obscure one. Boilerplate phrasings
+// like these mark a definition as a poor pick for the "primary" sense shown
+// in quizzes, even though they're valid dictionary content.
+const OBSCURE_DEFINITION_PATTERN =
+  /subdivision of currency|monetary unit|unit of currency|former currency|coin (used|equal)|cent(im)?o\b|\bkopek\b|obsolete (form|spelling)|archaic (form|spelling)|alternative (form|spelling) of|dialectal form of|used chiefly in|\ba surname\b|\ba genus of|\ba village in|\ba town in|\ba district in|\ba municipality in|\bplural of\b|\binitialism of\b|\babbreviation of\b|\bacronym of\b|\bslang\b|\bvulgar\b|\bderogatory\b|\bnonstandard\b|\bobsolete\b|\barchaic\b|\bdated\b|\bdialect(al)?\b|\bcounterfeit\b|\(definite, with/i;
+
 async function fetchFromAPI(word: string): Promise<Word | null> {
   try {
     const res = await fetchWithRetry(`${DICT_API}/${encodeURIComponent(word)}`);
@@ -107,10 +117,13 @@ async function fetchFromAPI(word: string): Promise<Word | null> {
     const data: DictionaryAPIResponse[] = await res.json();
     if (!data || data.length === 0) return null;
 
-    const entry = data[0];
-    const meanings = entry.meanings ?? [];
+    // Merge meanings across every homograph entry instead of only data[0] —
+    // otherwise a better/more common sense living in a later entry gets
+    // silently discarded.
+    const meanings = data.flatMap(entry => entry.meanings ?? []);
+    const primaryEntry = data[0];
 
-    const definitions = meanings.flatMap(m =>
+    let definitions = meanings.flatMap(m =>
       m.definitions.map(d => ({
         partOfSpeech: m.partOfSpeech,
         definition: d.definition,
@@ -119,6 +132,12 @@ async function fetchFromAPI(word: string): Promise<Word | null> {
         antonyms: d.antonyms,
       }))
     );
+    // Push obscure/archaic/slang senses to the back — the quiz uses
+    // definitions[0] as the "primary" definition to test on.
+    definitions = [
+      ...definitions.filter(d => !OBSCURE_DEFINITION_PATTERN.test(d.definition)),
+      ...definitions.filter(d => OBSCURE_DEFINITION_PATTERN.test(d.definition)),
+    ];
 
     const allSynonyms = [
       ...new Set([
@@ -142,17 +161,17 @@ async function fetchFromAPI(word: string): Promise<Word | null> {
     // Firestore rejects `undefined` field values — use null instead, or the
     // cache write silently fails and this word never gets cached.
     const phonetic =
-      entry.phonetic ??
-      entry.phonetics?.find(p => p.text)?.text ??
+      data.map(e => e.phonetic).find(Boolean) ??
+      data.flatMap(e => e.phonetics ?? []).find(p => p.text)?.text ??
       null;
 
-    const difficulty = estimateDifficulty(entry.word);
+    const difficulty = estimateDifficulty(primaryEntry.word);
 
     const wordData: Word = {
-      id: entry.word.toLowerCase(),
-      word: entry.word,
+      id: primaryEntry.word.toLowerCase(),
+      word: primaryEntry.word,
       phonetic,
-      partOfSpeech: meanings[0]?.partOfSpeech ?? 'unknown',
+      partOfSpeech: definitions[0]?.partOfSpeech ?? meanings[0]?.partOfSpeech ?? 'unknown',
       definitions,
       synonyms: allSynonyms,
       antonyms: allAntonyms,
