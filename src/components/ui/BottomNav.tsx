@@ -58,7 +58,7 @@ export function BottomNav({ active, onChange, reviewCount = 0, className }: Bott
   return (
     <nav
       className={cn(
-        'glass border-t border-white/5 flex-shrink-0',
+        'glass border-t border-line-soft flex-shrink-0',
         'lg:border-t-0 lg:border-r lg:w-20 lg:h-full',
         className
       )}
@@ -76,7 +76,7 @@ export function BottomNav({ active, onChange, reviewCount = 0, className }: Bott
                 'flex-1 flex flex-col items-center justify-center gap-0.5 relative',
                 'lg:flex-none lg:w-14 lg:h-14 lg:rounded-2xl',
                 'transition-colors duration-200',
-                isActive ? 'text-accent lg:bg-accent/10' : 'text-faint hover:text-muted lg:hover:bg-white/5'
+                isActive ? 'text-accent lg:bg-accent/10' : 'text-faint hover:text-muted lg:hover:bg-line-soft'
               )}
             >
               {isActive && (

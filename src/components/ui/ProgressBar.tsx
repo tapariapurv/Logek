@@ -42,7 +42,7 @@ export function ProgressBar({
           <span className="text-xs font-medium text-text-primary">{Math.round(clamped)}%</span>
         </div>
       )}
-      <div className={cn('w-full bg-white/8 rounded-full overflow-hidden', sizes[size])}>
+      <div className={cn('w-full bg-line rounded-full overflow-hidden', sizes[size])}>
         <motion.div
           className={cn('h-full rounded-full', colors[color])}
           initial={animated ? { width: 0 } : false}

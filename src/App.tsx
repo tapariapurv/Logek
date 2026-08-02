@@ -17,6 +17,8 @@ import { ProfileScreen } from './screens/ProfileScreen';
 import { firebaseConfigured } from './services/firebase';
 import { applyThemeToDocument } from './services/rewards';
 import { resendVerificationEmail } from './services/auth';
+import { initColorMode } from './utils/appearance';
+import { WordSearchModal } from './components/words/WordSearchModal';
 import toast from 'react-hot-toast';
 
 // ---- Feature flags ----
@@ -26,9 +28,11 @@ const SHOW_WAITLIST = import.meta.env.VITE_SHOW_WAITLIST === 'true';
 function App() {
   const { user, initialized, loading, initialize, emailVerified } = useAuthStore();
   const [activeTab, setActiveTab] = useState<NavTab>('learn');
+  const [showSearch, setShowSearch] = useState(false);
 
-  // Initialize Firebase auth listener
+  // Initialize Firebase auth listener + saved light/dark preference
   useEffect(() => {
+    initColorMode();
     const unsubscribe = initialize();
     return unsubscribe;
   }, []);
@@ -44,7 +48,7 @@ function App() {
     return (
       <>
         <WaitlistPage />
-        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+        <Toaster position="top-center" toastOptions={{ style: { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)' } }} />
       </>
     );
   }
@@ -54,7 +58,7 @@ function App() {
     return (
       <>
         <WaitlistPage />
-        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+        <Toaster position="top-center" toastOptions={{ style: { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)' } }} />
       </>
     );
   }
@@ -85,7 +89,7 @@ function App() {
             <OnboardingScreen />
           </div>
         </div>
-        <Toaster position="top-center" toastOptions={{ style: { background: '#191b22', color: '#f4f5f7', border: '1px solid rgba(255,255,255,0.08)' } }} />
+        <Toaster position="top-center" toastOptions={{ style: { background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)' } }} />
       </>
     );
   }
@@ -114,11 +118,18 @@ function App() {
                 Logek
               </span>
             </div>
-            {/* XP + streak pills */}
+            {/* Search + XP + streak pills */}
             <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--muted)' }}>
+              <button
+                onClick={() => setShowSearch(true)}
+                className="flex items-center justify-center w-8 h-8 rounded-full hover:bg-line-soft transition-colors"
+                aria-label="Search a word"
+              >
+                🔍
+              </button>
               <span
                 className="flex items-center gap-1 px-2.5 py-1 rounded-[100px]"
-                style={{ background: 'rgba(185,242,74,0.1)', color: '#b9f24a' }}
+                style={{ background: 'var(--accent-dim)', color: 'var(--accent)' }}
               >
                 <span>⚡</span>
                 <span className="font-semibold">{user.xp}</span>
@@ -176,6 +187,10 @@ function App() {
         </div>
       </div>
       </div>
+
+      <AnimatePresence>
+        {showSearch && <WordSearchModal onClose={() => setShowSearch(false)} />}
+      </AnimatePresence>
 
       <Toaster
         position="top-center"

@@ -13,6 +13,7 @@ import { getVocabLevel, updateUserProfile } from '../services/auth';
 import { THEMES, POWERUPS, purchaseTheme, setActiveTheme, purchasePowerup } from '../services/rewards';
 import { getWordLists, createWordList, deleteWordList } from '../services/wordLists';
 import { formatNumber, formatDate } from '../utils/format';
+import { getStoredMode, applyColorMode, type ColorMode } from '../utils/appearance';
 import toast from 'react-hot-toast';
 import type { ThemeId, PowerupId, WordList } from '../types';
 
@@ -29,6 +30,12 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
   const [newListName, setNewListName] = useState('');
   const [newListWords, setNewListWords] = useState('');
   const [savingList, setSavingList] = useState(false);
+  const [colorMode, setColorMode] = useState<ColorMode>(getStoredMode());
+
+  const handleModeChange = (mode: ColorMode) => {
+    setColorMode(mode);
+    applyColorMode(mode);
+  };
 
   useEffect(() => {
     if (user) getWordLists(user.uid).then(setLists).catch(() => {});
@@ -225,7 +232,7 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {POWERUPS.map(p => (
-              <div key={p.id} className="rounded-2xl border border-white/8 p-3 flex flex-col gap-1.5">
+              <div key={p.id} className="rounded-2xl border border-line p-3 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-lg">{p.emoji}</span>
                   <span className="text-xs font-semibold text-text-primary">×{user.powerups[p.id]}</span>
@@ -266,14 +273,14 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
                 placeholder="List name (e.g. GRE Words)"
                 value={newListName}
                 onChange={e => setNewListName(e.target.value)}
-                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                className="w-full rounded-xl bg-line-soft border border-line px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
               />
               <textarea
                 placeholder="Words, separated by commas or new lines"
                 value={newListWords}
                 onChange={e => setNewListWords(e.target.value)}
                 rows={3}
-                className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50 resize-none"
+                className="w-full rounded-xl bg-line-soft border border-line px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50 resize-none"
               />
               <Button size="sm" loading={savingList} onClick={handleCreateList}>Save list</Button>
             </div>
@@ -286,7 +293,7 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
           ) : (
             <div className="space-y-2">
               {lists.map(list => (
-                <div key={list.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/8 px-3 py-2">
+                <div key={list.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2">
                   <div className="min-w-0">
                     <p className="text-sm text-text-primary font-medium truncate">{list.name}</p>
                     <p className="text-xs text-text-muted">{list.words.length} words</p>
@@ -312,6 +319,30 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
           )}
         </motion.div>
 
+        {/* Appearance */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.06 }}
+          className="card"
+        >
+          <p className="text-xs text-text-muted uppercase tracking-wider mb-3">Appearance</p>
+          <div className="flex gap-2">
+            {(['light', 'dark'] as ColorMode[]).map(mode => (
+              <button
+                key={mode}
+                onClick={() => handleModeChange(mode)}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
+                  colorMode === mode ? 'border-accent bg-accent/10 text-accent' : 'border-line text-text-secondary'
+                }`}
+              >
+                <span>{mode === 'light' ? '☀️' : '🌙'}</span>
+                <span className="capitalize">{mode}</span>
+              </button>
+            ))}
+          </div>
+        </motion.div>
+
         {/* Themes */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -329,7 +360,7 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
                   key={theme.id}
                   onClick={() => handleThemeTap(theme.id)}
                   className={`relative flex flex-col items-center gap-1 py-2 rounded-xl border transition-colors ${
-                    active ? 'border-accent' : 'border-white/8'
+                    active ? 'border-accent' : 'border-line'
                   }`}
                 >
                   <span
@@ -360,7 +391,7 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
                   role={item.action ? 'button' : undefined}
                   tabIndex={item.action ? 0 : undefined}
                   onClick={item.action ?? undefined}
-                  className={`flex items-center justify-between py-2.5 border-b border-white/5 last:border-0 ${
+                  className={`flex items-center justify-between py-2.5 border-b border-line-soft last:border-0 ${
                     item.action ? 'cursor-pointer active:opacity-60' : ''
                   }`}
                 >

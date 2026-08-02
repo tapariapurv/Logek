@@ -121,7 +121,7 @@ export function OnboardingScreen() {
                 <button
                   key={i}
                   onClick={() => setSlide(i)}
-                  className={`rounded-full transition-all duration-300 ${i === slide ? 'w-6 h-2 bg-accent' : 'w-2 h-2 bg-white/20'}`}
+                  className={`rounded-full transition-all duration-300 ${i === slide ? 'w-6 h-2 bg-accent' : 'w-2 h-2 bg-line-strong'}`}
                 />
               ))}
             </div>
@@ -139,7 +139,7 @@ export function OnboardingScreen() {
             {lastAccount && mode === 'signin' && (
               <button
                 onClick={handleGoogleSignIn}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-left active:opacity-70"
+                className="flex items-center gap-3 rounded-2xl border border-line bg-line-soft p-3 text-left active:opacity-70"
               >
                 {lastAccount.photoURL ? (
                   <img src={lastAccount.photoURL} alt="" className="w-9 h-9 rounded-full" />
@@ -166,9 +166,9 @@ export function OnboardingScreen() {
             </Button>
 
             <div className="flex items-center gap-3 text-xs text-text-muted">
-              <div className="flex-1 h-px bg-white/10" />
+              <div className="flex-1 h-px bg-line" />
               or
-              <div className="flex-1 h-px bg-white/10" />
+              <div className="flex-1 h-px bg-line" />
             </div>
 
             {mode === 'forgot' ? (
@@ -181,7 +181,7 @@ export function OnboardingScreen() {
                   <input
                     type="email" required placeholder="Email" value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                    className="w-full rounded-xl bg-line-soft border border-line px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
                   />
                   <Button type="submit" variant="secondary" size="lg" fullWidth loading={loading}>Send reset link</Button>
                 </form>
@@ -193,24 +193,24 @@ export function OnboardingScreen() {
                     <input
                       required placeholder="Name" value={displayName}
                       onChange={e => setDisplayName(e.target.value)}
-                      className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                      className="w-full rounded-xl bg-line-soft border border-line px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
                     />
                     <input
                       type="url" placeholder="Profile photo URL (optional)" value={photoURL}
                       onChange={e => setPhotoURL(e.target.value)}
-                      className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                      className="w-full rounded-xl bg-line-soft border border-line px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
                     />
                   </>
                 )}
                 <input
                   type="email" required placeholder="Email" value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                  className="w-full rounded-xl bg-line-soft border border-line px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
                 />
                 <input
                   type="password" required minLength={6} placeholder="Password" value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
+                  className="w-full rounded-xl bg-line-soft border border-line px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/50"
                 />
                 <Button type="submit" variant="secondary" size="lg" fullWidth loading={loading}>
                   {mode === 'signup' ? 'Create account' : 'Sign in'}

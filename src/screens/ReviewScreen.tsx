@@ -93,7 +93,7 @@ export function ReviewScreen() {
             className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
               tab === t.id
                 ? 'bg-accent text-white'
-                : 'bg-bg-elevated text-text-secondary border border-white/8 hover:border-accent/30'
+                : 'bg-bg-elevated text-text-secondary border border-line hover:border-accent/30'
             }`}
           >
             {t.emoji} {t.label}
@@ -190,7 +190,7 @@ function ReviewCard({
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="pt-4 mt-4 border-t border-white/5 space-y-3">
+            <div className="pt-4 mt-4 border-t border-line-soft space-y-3">
               {wordData.definitions[0] && (
                 <div>
                   <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Definition</p>
@@ -215,7 +215,7 @@ function ReviewCard({
                   <span>Mastery</span>
                   <span>{Math.round(progress.masteryScore)}%</span>
                 </div>
-                <div className="h-1 bg-white/8 rounded-full overflow-hidden">
+                <div className="h-1 bg-line rounded-full overflow-hidden">
                   <motion.div
                     className="h-full bg-success rounded-full"
                     initial={{ width: 0 }}

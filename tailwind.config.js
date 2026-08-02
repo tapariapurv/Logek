@@ -7,47 +7,53 @@ export default {
   theme: {
     extend: {
       colors: {
-        // ---- Core palette (from Logek reference) ----
+        // ---- Core palette — CSS variables so light/dark mode (toggled via
+        // data-mode on <html>, see src/utils/appearance.ts) swap live ----
         bg: {
-          base:    '#0c0e13',   // oklch(0.158 0.012 264)
-          surface: '#191b22',   // oklch(0.205 0.014 264)
-          elevated:'#20232e',   // slightly above surface
+          base:    'var(--bg)',
+          surface: 'var(--surface)',
+          elevated:'var(--elevated)',
         },
-        // Accent: lime green  oklch(0.88 0.17 132) = #b9f24a
-        // Overridable at runtime via CSS custom properties for theme switching
-        // (see src/services/rewards.ts#applyThemeToDocument).
+        // Accent: overridable at runtime for both light/dark base value and
+        // unlockable reward themes (see src/services/rewards.ts#applyThemeToDocument).
         accent: {
-          DEFAULT: 'var(--color-accent, #b9f24a)',
-          hover:   'var(--color-accent-hover, #c8f75e)',
-          dim:     'var(--color-accent-dim, #b9f24a26)',
-          muted:   'var(--color-accent-muted, #b9f24a0f)',
+          DEFAULT: 'var(--color-accent, var(--accent))',
+          hover:   'var(--color-accent-hover, var(--accent))',
+          dim:     'var(--color-accent-dim, var(--accent-dim))',
+          muted:   'var(--color-accent-muted, var(--accent-dim))',
         },
         // Text hierarchy
-        ink: '#f4f5f7',          // oklch(0.96 0.004 264)
-        muted: '#a8aab8',        // oklch(0.72 0.012 264)
-        faint: '#6b6d7e',        // oklch(0.56 0.012 264)
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        faint: 'var(--faint)',
+        // Borders / dividers — adapt automatically to light vs dark
+        line: {
+          DEFAULT: 'var(--line)',
+          soft:    'var(--line-soft)',
+          strong:  'var(--line-strong)',
+        },
         // Semantic
-        success: '#4ade80',
-        error:   '#f87171',
-        warning: '#fbbf24',
+        success: 'var(--success)',
+        error:   'var(--error)',
+        warning: 'var(--warning)',
         // Gamification
-        xp:      '#b9f24a',      // same as accent — reward is brand colour
+        xp:      'var(--accent)',
         streak:  '#fb923c',
         mastered:'#4ade80',
         weak:    '#f87171',
         // Aliases for backwards compat in existing components
         text: {
-          primary:   '#f4f5f7',
-          secondary: '#a8aab8',
-          muted:     '#6b6d7e',
-          inverse:   '#0c0e13',
+          primary:   'var(--ink)',
+          secondary: 'var(--muted)',
+          muted:     'var(--faint)',
+          inverse:   'var(--bg)',
         },
-        'bg-base':     '#0c0e13',
-        'bg-surface':  '#191b22',
-        'bg-elevated': '#20232e',
-        'text-primary':   '#f4f5f7',
-        'text-secondary': '#a8aab8',
-        'text-muted':     '#6b6d7e',
+        'bg-base':     'var(--bg)',
+        'bg-surface':  'var(--surface)',
+        'bg-elevated': 'var(--elevated)',
+        'text-primary':   'var(--ink)',
+        'text-secondary': 'var(--muted)',
+        'text-muted':     'var(--faint)',
       },
       fontFamily: {
         // Reference fonts

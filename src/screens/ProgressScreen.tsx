@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../store/authStore';
-import { getEarnedAchievements } from '../services/achievements';
+import { getEarnedAchievements, ACHIEVEMENTS } from '../services/achievements';
 import { getLevelFromXP } from '../services/learning';
 import { getVocabLevel } from '../services/auth';
 import { ProgressBar } from '../components/ui/ProgressBar';
@@ -185,32 +185,33 @@ export function ProgressScreen() {
         >
           <div className="flex items-center justify-between mb-4">
             <p className="text-xs text-text-muted uppercase tracking-wider">Achievements</p>
-            <Badge variant="accent">{achievements.length} earned</Badge>
+            <Badge variant="accent">{achievements.length} / {ACHIEVEMENTS.length} earned</Badge>
           </div>
 
           {loadingAchievements ? (
             <div className="grid grid-cols-4 gap-3">
               {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
             </div>
-          ) : achievements.length === 0 ? (
-            <p className="text-text-muted text-sm text-center py-4">
-              Complete lessons to earn achievements 🏆
-            </p>
           ) : (
             <div className="grid grid-cols-4 gap-3">
-              {achievements.map(a => (
-                <motion.div
-                  key={a.id}
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                  className="flex flex-col items-center gap-1.5 bg-bg-elevated rounded-2xl p-3"
-                  title={`${a.title}: ${a.description}`}
-                >
-                  <span className="text-2xl">{a.icon}</span>
-                  <span className="text-2xs text-text-muted text-center leading-tight line-clamp-2">{a.title}</span>
-                </motion.div>
-              ))}
+              {ACHIEVEMENTS.map(a => {
+                const earned = achievements.find(e => e.id === a.id);
+                return (
+                  <motion.div
+                    key={a.id}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl p-3 ${earned ? 'bg-accent/10 border border-accent/20' : 'bg-bg-elevated'}`}
+                    title={`${a.title}: ${a.description}`}
+                  >
+                    <span className={`text-2xl ${earned ? '' : 'grayscale opacity-30'}`}>{a.icon}</span>
+                    <span className={`text-2xs text-center leading-tight line-clamp-2 ${earned ? 'text-text-primary font-medium' : 'text-text-muted'}`}>
+                      {a.title}
+                    </span>
+                  </motion.div>
+                );
+              })}
             </div>
           )}
         </motion.div>

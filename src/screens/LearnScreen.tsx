@@ -18,6 +18,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { XPPopup } from '../components/ui/XPPopup';
 import { WordCardSkeleton } from '../components/ui/Skeleton';
+import { WordDetailCard } from '../components/words/WordDetailCard';
 import { haptics } from '../utils/haptics';
 import { capitalize } from '../utils/format';
 import { events } from '../services/analytics';
@@ -183,7 +184,7 @@ export function LearnScreen() {
             <span>{sessionStats.xpEarned} XP</span>
           </div>
         </div>
-        <div className="h-1 bg-white/8 rounded-full overflow-hidden">
+        <div className="h-1 bg-line rounded-full overflow-hidden">
           <motion.div
             className="h-full bg-accent rounded-full"
             animate={{ width: `${((currentIndex + 1) / words.length) * 100}%` }}
@@ -207,7 +208,7 @@ export function LearnScreen() {
               <div className="flex gap-3 mt-4">
                 <button
                   onClick={() => handleKnowCheck(false)}
-                  className="flex-1 py-4 rounded-2xl bg-bg-elevated border border-white/8 text-text-secondary font-semibold text-sm hover:border-error/40 hover:text-error active:scale-95 transition-all duration-200"
+                  className="flex-1 py-4 rounded-2xl bg-bg-elevated border border-line text-text-secondary font-semibold text-sm hover:border-error/40 hover:text-error active:scale-95 transition-all duration-200"
                 >
                   Don't Know
                 </button>
@@ -246,11 +247,11 @@ export function LearnScreen() {
                   const isCorrect = option === challenge.correctAnswer;
                   const showFeedback = selectedOption !== null;
 
-                  let optionStyle = 'border-white/8 text-text-primary bg-bg-elevated hover:border-accent/40 hover:bg-accent/5';
+                  let optionStyle = 'border-line text-text-primary bg-bg-elevated hover:border-accent/40 hover:bg-accent/5';
                   if (showFeedback) {
                     if (isCorrect) optionStyle = 'border-success/40 bg-success/10 text-success';
                     else if (isSelected && !isCorrect) optionStyle = 'border-error/40 bg-error/10 text-error';
-                    else optionStyle = 'border-white/5 text-text-muted bg-bg-surface';
+                    else optionStyle = 'border-line-soft text-text-muted bg-bg-surface';
                   }
 
                   return (
@@ -303,7 +304,15 @@ export function LearnScreen() {
               exit={{ opacity: 0, scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.7 }}
             >
-              <WordDefinitionCard word={currentWord} />
+              <WordDetailCard
+                word={currentWord}
+                footer={
+                  <div className="mt-4 flex items-center gap-2 text-xs text-text-muted bg-bg-elevated rounded-xl p-3">
+                    <span>📌</span>
+                    <span>Added to your review queue</span>
+                  </div>
+                }
+              />
               <Button variant="primary" fullWidth onClick={handleNext} className="mt-4">
                 Got it → Next Word
               </Button>
@@ -360,64 +369,3 @@ function WordCard({ word }: { word: import('../types').Word }) {
   );
 }
 
-// ---- Word Definition Card ----
-function WordDefinitionCard({ word }: { word: import('../types').Word }) {
-  const def = word.definitions[0];
-
-  return (
-    <div className="card mt-2">
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h2 className="text-3xl font-black text-text-primary tracking-tight">{word.word}</h2>
-          {word.phonetic && <p className="text-text-muted text-sm font-mono mt-0.5">{word.phonetic}</p>}
-        </div>
-        <Badge variant="default">{capitalize(word.partOfSpeech)}</Badge>
-      </div>
-
-      {def && (
-        <div className="space-y-4">
-          <div>
-            <p className="text-xs uppercase tracking-wider text-text-muted mb-1">Definition</p>
-            <p className="text-text-primary leading-relaxed">{def.definition}</p>
-          </div>
-
-          {(def.example || word.examples[0]) && (
-            <div>
-              <p className="text-xs uppercase tracking-wider text-text-muted mb-1">Example</p>
-              <p className="text-text-secondary text-sm italic leading-relaxed">
-                "{def.example || word.examples[0]}"
-              </p>
-            </div>
-          )}
-
-          {word.synonyms.length > 0 && (
-            <div>
-              <p className="text-xs uppercase tracking-wider text-text-muted mb-2">Synonyms</p>
-              <div className="flex flex-wrap gap-1.5">
-                {word.synonyms.slice(0, 5).map(s => (
-                  <Badge key={s} variant="teal">{s}</Badge>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {word.antonyms.length > 0 && (
-            <div>
-              <p className="text-xs uppercase tracking-wider text-text-muted mb-2">Antonyms</p>
-              <div className="flex flex-wrap gap-1.5">
-                {word.antonyms.slice(0, 5).map(a => (
-                  <Badge key={a} variant="error">{a}</Badge>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="mt-4 flex items-center gap-2 text-xs text-text-muted bg-bg-elevated rounded-xl p-3">
-        <span>📌</span>
-        <span>Added to your review queue</span>
-      </div>
-    </div>
-  );
-}

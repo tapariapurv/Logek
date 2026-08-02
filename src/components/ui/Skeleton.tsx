@@ -9,7 +9,7 @@ export function Skeleton({ className, rounded = false }: SkeletonProps) {
   return (
     <div
       className={cn(
-        'bg-white/5 animate-pulse',
+        'bg-line-soft animate-pulse',
         rounded ? 'rounded-full' : 'rounded-xl',
         className
       )}

@@ -8,8 +8,31 @@
    Palette: #0c0e13 bg · #b9f24a accent · Space Grotesk + Instrument Serif
    ============================================================ */
 
+/* ---- Light mode (default) ---- */
 :root {
-  /* ---- Colours (oklch converted to hex for cross-browser compat) ---- */
+  --bg:          #f7f8fa;
+  --surface:     #ffffff;
+  --elevated:    #f0f1f5;
+  --ink:         #14161c;
+  --muted:       #5b5d6b;
+  --faint:       #8b8d99;
+  --accent:      #7cb518;   /* darker lime for AA contrast on white */
+  --accent-dim:  rgba(124,181,24,0.12);
+  --line:        rgba(20,22,28,0.10);
+  --line-soft:   rgba(20,22,28,0.06);
+  --line-strong: rgba(20,22,28,0.18);
+  --success:     #16a34a;
+  --error:       #dc2626;
+  --warning:     #d97706;
+  /* ---- Fonts ---- */
+  --font-display:'Instrument Serif', Georgia, serif;
+  --font-sans:   'Space Grotesk', system-ui, sans-serif;
+  --font-mono:   'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: light;
+}
+
+/* ---- Dark mode (alternative, toggled via data-mode="dark") ---- */
+:root[data-mode="dark"] {
   --bg:          #0c0e13;   /* oklch(0.158 0.012 264) */
   --surface:     #191b22;   /* oklch(0.205 0.014 264) */
   --elevated:    #20232e;
@@ -20,13 +43,10 @@
   --accent-dim:  rgba(185,242,74,0.14);
   --line:        rgba(244,245,247,0.13);
   --line-soft:   rgba(244,245,247,0.07);
+  --line-strong: rgba(244,245,247,0.24);
   --success:     #4ade80;
   --error:       #f87171;
   --warning:     #fbbf24;
-  /* ---- Fonts ---- */
-  --font-display:'Instrument Serif', Georgia, serif;
-  --font-sans:   'Space Grotesk', system-ui, sans-serif;
-  --font-mono:   'JetBrains Mono', ui-monospace, monospace;
   color-scheme: dark;
 }
 
@@ -91,7 +111,7 @@ body {
 ::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 2px; }
 
 /* Selection */
-::selection { background: rgba(185,242,74,0.25); color: var(--ink); }
+::selection { background: var(--accent-dim); color: var(--ink); }
 
 /* No tap highlight on mobile */
 * { -webkit-tap-highlight-color: transparent; }
@@ -106,13 +126,13 @@ body {
 
   /* Glass surfaces */
   .glass {
-    background: rgba(25, 27, 34, 0.82);
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--line-soft);
   }
   .glass-elevated {
-    background: rgba(32, 35, 46, 0.92);
+    background: color-mix(in srgb, var(--elevated) 92%, transparent);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--line);
@@ -126,10 +146,10 @@ body {
 
   /* Card glow variants */
   .card-glow {
-    box-shadow: 0 40px 80px -40px rgba(0,0,0,.7), inset 0 1px 0 var(--line-soft);
+    box-shadow: 0 40px 80px -40px rgba(0,0,0,.25), inset 0 1px 0 var(--line-soft);
   }
   .card-glow-accent {
-    box-shadow: 0 0 0 1px rgba(185,242,74,0.2), 0 40px 80px -40px rgba(0,0,0,.7);
+    box-shadow: 0 0 0 1px var(--accent-dim), 0 40px 80px -40px rgba(0,0,0,.25);
   }
 
   /* Scrollbar hiding */
@@ -156,14 +176,14 @@ body {
     border-radius: 100px; /* pill — matches reference */
   }
 
-  /* Primary CTA — lime fill, dark text */
+  /* Primary CTA — accent fill, dark text */
   .btn-primary {
     @apply btn px-6 py-3 active:scale-95;
     background: var(--accent);
     color: #0b0c10;
     font-weight: 600;
-    box-shadow: 0 2px 12px rgba(185,242,74,0.25);
-    &:hover { background: #c8f75e; }
+    box-shadow: 0 2px 12px var(--accent-dim);
+    &:hover { filter: brightness(1.1); }
   }
 
   /* Secondary — surface fill */
@@ -188,7 +208,7 @@ body {
     border-radius: 18px;
     padding: 22px;
     border: 1px solid var(--line-soft);
-    box-shadow: 0 40px 80px -40px rgba(0,0,0,.7), inset 0 1px 0 var(--line-soft);
+    box-shadow: 0 20px 40px -28px rgba(0,0,0,.18), inset 0 1px 0 var(--line-soft);
   }
 
   /* Text input */
