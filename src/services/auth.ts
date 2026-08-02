@@ -57,9 +57,18 @@ export async function upsertUserProfile(user: User): Promise<UserProfile> {
     // Backfill fields added after this profile was created.
     const backfill: Partial<UserProfile> = {};
     if (existing.coins === undefined) backfill.coins = 20;
-    if (!existing.powerups) backfill.powerups = { streakFreeze: 1, immunity: 1 };
+    if (!existing.powerups) backfill.powerups = { streakFreeze: 1, immunity: 1, doubleXp: 0, skip: 0 };
+    else if (existing.powerups.doubleXp === undefined || existing.powerups.skip === undefined) {
+      backfill.powerups = {
+        streakFreeze: existing.powerups.streakFreeze,
+        immunity: existing.powerups.immunity,
+        doubleXp: existing.powerups.doubleXp ?? 0,
+        skip: existing.powerups.skip ?? 0,
+      };
+    }
     if (!existing.unlockedThemes) backfill.unlockedThemes = ['midnight'];
     if (!existing.activeTheme) backfill.activeTheme = 'midnight';
+    if (!existing.unlockedPacks) backfill.unlockedPacks = [];
 
     const updates = {
       lastActiveAt: Date.now(),
@@ -99,9 +108,10 @@ export async function upsertUserProfile(user: User): Promise<UserProfile> {
     dailyGoal: 10,
     notifications: true,
     coins: 20, // small welcome bonus
-    powerups: { streakFreeze: 1, immunity: 1 }, // one of each to start
+    powerups: { streakFreeze: 1, immunity: 1, doubleXp: 0, skip: 0 }, // one of each to start
     unlockedThemes: ['midnight'],
     activeTheme: 'midnight',
+    unlockedPacks: [],
   };
 
   await setDoc(userRef, { ...profile, _createdAt: serverTimestamp() });

@@ -33,13 +33,14 @@ export interface UserProfile {
   notifications: boolean;
   // Gamification: currency, powerups, cosmetics
   coins: number;
-  powerups: { streakFreeze: number; immunity: number };
+  powerups: { streakFreeze: number; immunity: number; doubleXp: number; skip: number };
   unlockedThemes: string[];
   activeTheme: string;
+  unlockedPacks: string[];
 }
 
 // ---- Shop / rewards ----
-export type ThemeId = 'midnight' | 'forest' | 'sunset' | 'ocean' | 'royal';
+export type ThemeId = 'midnight' | 'forest' | 'sunset' | 'ocean' | 'royal' | 'crimson' | 'gold';
 
 export interface ThemeDef {
   id: ThemeId;
@@ -48,7 +49,7 @@ export interface ThemeDef {
   colors: { accent: string; accentDark: string };
 }
 
-export type PowerupId = 'streakFreeze' | 'immunity';
+export type PowerupId = 'streakFreeze' | 'immunity' | 'doubleXp' | 'skip';
 
 export interface PowerupDef {
   id: PowerupId;
@@ -56,6 +57,17 @@ export interface PowerupDef {
   emoji: string;
   cost: number;
   description: string;
+}
+
+// ---- Vocabulary packs — curated word lists purchasable with coins. Unlike
+// cosmetics, these are real content: a new set of words to actually learn. ----
+export interface WordPackDef {
+  id: string;
+  name: string;
+  emoji: string;
+  cost: number;
+  description: string;
+  words: string[];
 }
 
 export type VocabularyLevel =

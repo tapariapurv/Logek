@@ -10,12 +10,12 @@ import { useLearnStore } from '../store/learnStore';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { getVocabLevel, updateUserProfile } from '../services/auth';
-import { THEMES, POWERUPS, purchaseTheme, setActiveTheme, purchasePowerup } from '../services/rewards';
+import { THEMES, POWERUPS, WORD_PACKS, purchaseTheme, setActiveTheme, purchasePowerup, purchasePack } from '../services/rewards';
 import { getWordLists, createWordList, deleteWordList } from '../services/wordLists';
 import { formatNumber, formatDate } from '../utils/format';
 import { getStoredMode, applyColorMode, type ColorMode } from '../utils/appearance';
 import toast from 'react-hot-toast';
-import type { ThemeId, PowerupId, WordList } from '../types';
+import type { ThemeId, PowerupId, WordList, WordPackDef } from '../types';
 
 const DAILY_GOAL_PRESETS = [5, 10, 15, 20, 30];
 
@@ -77,6 +77,23 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
     toast.success(`Practicing "${list.name}"…`);
     onPracticeList?.();
     await loadWordsFromList(list.words);
+  };
+
+  const handlePracticePack = async (pack: WordPackDef) => {
+    toast.success(`Practicing "${pack.name}"…`);
+    onPracticeList?.();
+    await loadWordsFromList(pack.words);
+  };
+
+  const handleBuyPack = async (packId: string) => {
+    if (!user) return;
+    try {
+      const updates = await purchasePack(user, packId);
+      updateUser(updates);
+      toast.success('Pack unlocked!');
+    } catch (e) {
+      toast.error((e as Error).message ?? 'Could not purchase pack.');
+    }
   };
 
   const vocabInfo = getVocabLevel(user.vocabularyScore);
@@ -351,7 +368,7 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
           className="card"
         >
           <p className="text-xs text-text-muted uppercase tracking-wider mb-3">Themes</p>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {THEMES.map(theme => {
               const unlocked = user.unlockedThemes.includes(theme.id);
               const active = user.activeTheme === theme.id;
@@ -365,10 +382,52 @@ export function ProfileScreen({ onPracticeList }: { onPracticeList?: () => void 
                 >
                   <span
                     className="w-6 h-6 rounded-full"
-                    style={{ background: theme.colors.accent, opacity: unlocked ? 1 : 0.35 }}
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.colors.accent}, ${theme.colors.accentDark})`,
+                      opacity: unlocked ? 1 : 0.35,
+                    }}
                   />
                   <span className="text-[10px] text-text-secondary">{unlocked ? theme.name : `🪙${theme.cost}`}</span>
                 </button>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Vocabulary Packs — real content, not cosmetics */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.075 }}
+          className="card"
+        >
+          <p className="text-xs text-text-muted uppercase tracking-wider mb-3">Vocabulary Packs</p>
+          <div className="space-y-2">
+            {WORD_PACKS.map(pack => {
+              const owned = user.unlockedPacks.includes(pack.id);
+              return (
+                <div key={pack.id} className="rounded-2xl border border-line p-3 flex items-center gap-3">
+                  <span className="text-2xl flex-shrink-0">{pack.emoji}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-text-primary">{pack.name}</p>
+                    <p className="text-xs text-text-muted line-clamp-1">{pack.description}</p>
+                  </div>
+                  {owned ? (
+                    <button
+                      onClick={() => handlePracticePack(pack)}
+                      className="flex-shrink-0 text-xs font-semibold text-accent px-3 py-1.5 rounded-full bg-accent/10"
+                    >
+                      Practice
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleBuyPack(pack.id)}
+                      className="flex-shrink-0 text-xs font-semibold text-text-primary px-3 py-1.5 rounded-full bg-bg-elevated border border-line"
+                    >
+                      🪙{pack.cost}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>

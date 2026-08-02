@@ -180,10 +180,12 @@ body {
     border-radius: 100px; /* pill — matches reference */
   }
 
-  /* Primary CTA — accent fill, dark text */
+  /* Primary CTA — accent gradient fill, dark text. The gradient (not a flat
+     fill) is what makes each unlockable theme read as a distinct identity
+     rather than a single swapped dot. */
   .btn-primary {
     @apply btn px-6 py-3 active:scale-95;
-    background: var(--accent);
+    background: var(--color-accent-gradient, var(--accent));
     color: #0b0c10;
     font-weight: 600;
     box-shadow: 0 2px 12px var(--accent-dim);

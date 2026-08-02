@@ -12,7 +12,7 @@ import { applyResultToProfile } from '../services/learning';
 import { calculateXP } from '../services/learning';
 import { checkAchievements } from '../services/achievements';
 import { updateStreak } from '../services/auth';
-import { consumeImmunity } from '../services/rewards';
+import { consumeImmunity, consumeDoubleXp, consumeSkip } from '../services/rewards';
 import { LevelUpBurst } from '../components/ui/LevelUpBurst';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -94,10 +94,17 @@ export function LearnScreen() {
 
     if (isCorrect) {
       haptics.success();
-      const xp = calculateXP('correct', currentWord.difficulty.score, user.vocabularyScore, user.dailyStreak);
+      const baseXp = calculateXP('correct', currentWord.difficulty.score, user.vocabularyScore, user.dailyStreak);
+      const doubled = user.powerups.doubleXp > 0;
+      const xp = doubled ? baseXp * 2 : baseXp;
       addXP(xp);
       flashXP(xp);
       events.challengeCorrect(currentWord.id, xp);
+      if (doubled) {
+        const doubleXpUpdate = await consumeDoubleXp(user);
+        updateUser({ ...user, ...doubleXpUpdate });
+        toast('⚡ Double XP!', { icon: '⚡' });
+      }
     } else {
       haptics.error();
       events.challengeIncorrect(currentWord.id);
@@ -125,6 +132,14 @@ export function LearnScreen() {
   const handleNext = () => {
     haptics.light();
     setSelectedOption(null);
+    nextWord();
+  };
+
+  const handleSkip = async () => {
+    if (!user || user.powerups.skip <= 0) return;
+    haptics.light();
+    const updates = await consumeSkip(user);
+    updateUser({ ...user, ...updates });
     nextWord();
   };
 
@@ -219,6 +234,14 @@ export function LearnScreen() {
                   I Know It ✓
                 </button>
               </div>
+              {user && user.powerups.skip > 0 && (
+                <button
+                  onClick={handleSkip}
+                  className="w-full mt-2 py-2 text-xs font-medium text-text-muted hover:text-text-secondary transition-colors"
+                >
+                  ⏭️ Skip word ({user.powerups.skip} left)
+                </button>
+              )}
             </motion.div>
           )}
 
