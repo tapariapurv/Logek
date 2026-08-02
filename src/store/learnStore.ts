@@ -4,7 +4,7 @@
 
 import { create } from 'zustand';
 import type { Word, Challenge } from '../types';
-import { getWord, getWordsForLevel } from '../services/words';
+import { getWord, getWordsForLevel, getCachedWords } from '../services/words';
 import { generateChallenge } from '../services/challenges';
 import { getDifficultyWindow } from '../services/learning';
 
@@ -58,30 +58,46 @@ export const useLearnStore = create<LearnStore>((set, get) => ({
       const { min, max } = getDifficultyWindow(skillLevel);
       const wordStrings = await getWordsForLevel(userId, min, max, 15);
 
-      // Load just the first word so the UI unblocks fast, then stream the
-      // rest in sequentially in the background — the free dictionary API
-      // errors out under concurrent bursts, so one-at-a-time is what's
-      // reliable, but the user shouldn't have to wait for all 15 up front.
-      let i = 0;
-      let first: Word | null = null;
-      while (!first && i < wordStrings.length) {
-        first = await getWord(wordStrings[i]);
-        i++;
-      }
+      // Cache is checked for every candidate in parallel (fast, same-origin
+      // Firestore reads) — as the shared word database grows, most sessions
+      // resolve almost entirely from this step with zero external calls.
+      const cached = await getCachedWords(wordStrings);
+      const initial = wordStrings.map(w => cached.get(w.toLowerCase().trim())).filter((w): w is Word => !!w);
+      const missing = wordStrings.filter(w => !cached.has(w.toLowerCase().trim()));
 
-      if (!first) {
-        set({ loading: false, error: 'Failed to load words. Check your connection.' });
+      if (initial.length > 0) {
+        set({ words: initial, currentIndex: 0, loading: false, phase: 'know_check', loadingMore: missing.length > 0 });
+      } else if (missing.length > 0) {
+        // Nothing cached — fetch live words one at a time until one
+        // succeeds (a single flaky word/connection shouldn't fail the
+        // whole session), so the UI unblocks as soon as possible.
+        let first: Word | null = null;
+        while (!first && missing.length > 0) {
+          first = await getWord(missing.shift()!);
+        }
+        if (!first) {
+          set({ loading: false, error: 'Failed to load words. Check your connection.' });
+          return;
+        }
+        set({ words: [first], currentIndex: 0, loading: false, phase: 'know_check', loadingMore: missing.length > 0 });
+      } else {
+        set({ loading: false, error: 'No words available. Check your connection.' });
         return;
       }
 
-      set({ words: [first], currentIndex: 0, loading: false, phase: 'know_check', loadingMore: true });
-
-      for (; i < wordStrings.length; i++) {
-        const word = await getWord(wordStrings[i]);
-        if (word) set(state => ({ words: [...state.words, word] }));
+      // Fetch any remaining uncached words in the background, a few at a
+      // time — the external API errors under a full 15-way burst, but a
+      // small concurrency window is reliable and much faster than serial.
+      const CONCURRENCY = 3;
+      for (let i = 0; i < missing.length; i += CONCURRENCY) {
+        const batch = missing.slice(i, i + CONCURRENCY);
+        const resolved = await Promise.all(batch.map(w => getWord(w)));
+        const newWords = resolved.filter((w): w is Word => !!w);
+        if (newWords.length > 0) set(state => ({ words: [...state.words, ...newWords] }));
       }
       set({ loadingMore: false });
     } catch (e) {
+      console.error('[learnStore] loadWords failed:', e);
       set({ loading: false, loadingMore: false, error: 'Failed to load words. Check your connection.' });
     }
   },

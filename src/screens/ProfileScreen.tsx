@@ -175,7 +175,7 @@ export function ProfileScreen() {
             <p className="text-xs text-text-muted uppercase tracking-wider">Rewards</p>
             <Badge variant="accent">🪙 {formatNumber(user.coins)}</Badge>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {POWERUPS.map(p => (
               <div key={p.id} className="rounded-2xl border border-white/8 p-3 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">

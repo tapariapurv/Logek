@@ -12,6 +12,7 @@ interface BottomNavProps {
   active: NavTab;
   onChange: (tab: NavTab) => void;
   reviewCount?: number;
+  className?: string;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: (active: boolean) => React.ReactElement }[] = [
@@ -53,10 +54,16 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: (active: boolean) => React.R
   },
 ];
 
-export function BottomNav({ active, onChange, reviewCount = 0 }: BottomNavProps) {
+export function BottomNav({ active, onChange, reviewCount = 0, className }: BottomNavProps) {
   return (
-    <nav className="glass border-t border-white/5 flex-shrink-0">
-      <div className="flex items-stretch h-16 pb-safe">
+    <nav
+      className={cn(
+        'glass border-t border-white/5 flex-shrink-0',
+        'lg:border-t-0 lg:border-r lg:w-20 lg:h-full',
+        className
+      )}
+    >
+      <div className="flex items-stretch h-16 pb-safe lg:flex-col lg:h-full lg:pb-0 lg:pt-8 lg:gap-3 lg:items-center">
         {NAV_ITEMS.map(item => {
           const isActive = item.id === active;
           const hasCount = item.id === 'review' && reviewCount > 0;
@@ -67,14 +74,15 @@ export function BottomNav({ active, onChange, reviewCount = 0 }: BottomNavProps)
               onClick={() => onChange(item.id)}
               className={cn(
                 'flex-1 flex flex-col items-center justify-center gap-0.5 relative',
+                'lg:flex-none lg:w-14 lg:h-14 lg:rounded-2xl',
                 'transition-colors duration-200',
-                isActive ? 'text-accent' : 'text-faint hover:text-muted'
+                isActive ? 'text-accent lg:bg-accent/10' : 'text-faint hover:text-muted lg:hover:bg-white/5'
               )}
             >
               {isActive && (
                 <motion.div
                   layoutId="nav-indicator"
-                  className="absolute top-0 inset-x-1/4 h-0.5 bg-accent rounded-full"
+                  className="absolute top-0 inset-x-1/4 h-0.5 bg-accent rounded-full lg:hidden"
                   transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                 />
               )}
@@ -86,7 +94,7 @@ export function BottomNav({ active, onChange, reviewCount = 0 }: BottomNavProps)
                   </span>
                 )}
               </div>
-              <span className={cn('text-2xs font-medium tracking-wide', isActive ? 'text-accent' : 'text-faint')}>
+              <span className={cn('text-2xs font-medium tracking-wide lg:hidden', isActive ? 'text-accent' : 'text-faint')}>
                 {item.label}
               </span>
             </button>

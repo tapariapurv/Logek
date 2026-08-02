@@ -94,7 +94,11 @@ function App() {
   return (
     <>
       <div className="app-shell-wrap flex-1 flex overflow-hidden">
-      <div className="app-shell flex flex-col flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
+      <div className="app-shell flex flex-col lg:flex-row flex-1 overflow-hidden" style={{ background: 'var(--bg)' }}>
+        {/* Navigation — bottom bar on mobile/tablet, left sidebar on desktop */}
+        <BottomNav active={activeTab} onChange={setActiveTab} className="order-last lg:order-first" />
+
+        <div className="flex flex-col flex-1 overflow-hidden min-h-0 lg:min-w-0">
         {/* Screen header */}
         <div className="pt-safe flex-shrink-0">
           <div className="flex items-center justify-between px-4 h-14">
@@ -169,9 +173,7 @@ function App() {
             )}
           </AnimatePresence>
         </div>
-
-        {/* Bottom navigation */}
-        <BottomNav active={activeTab} onChange={setActiveTab} />
+        </div>
       </div>
       </div>
 

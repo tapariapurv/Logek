@@ -71,7 +71,7 @@ export type VocabularyLevel =
 export interface Word {
   id: string; // normalized word
   word: string;
-  phonetic?: string;
+  phonetic?: string | null;
   pronunciation?: string;
   partOfSpeech: string;
   definitions: Definition[];

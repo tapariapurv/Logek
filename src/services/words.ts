@@ -20,7 +20,14 @@ import type { Word, DictionaryAPIResponse, DifficultyCategory } from '../types';
 import wordBankData from '../data/wordBank.json';
 
 const WORDS_COLLECTION = 'words';
-const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+// Dictionary definitions don't change — cache is effectively permanent
+// (1 year) rather than re-fetching. This collection is shared across every
+// user, so it doubles as a growing, always-warming word database: the more
+// the app is used, the more words load instantly from Firestore instead of
+// hitting the external API at all.
+const CACHE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+// api.dictionaryapi.dev is the hosted instance of the open-source
+// meetDeveloper/freeDictionaryAPI project — same data source either way.
 const DICT_API = 'https://api.dictionaryapi.dev/api/v2/entries/en';
 
 // ---- Word pool ----
@@ -113,10 +120,12 @@ async function fetchFromAPI(word: string): Promise<Word | null> {
       .filter(Boolean)
       .slice(0, 5);
 
+    // Firestore rejects `undefined` field values — use null instead, or the
+    // cache write silently fails and this word never gets cached.
     const phonetic =
       entry.phonetic ??
       entry.phonetics?.find(p => p.text)?.text ??
-      undefined;
+      null;
 
     const difficulty = estimateDifficulty(entry.word);
 
@@ -177,6 +186,29 @@ export async function getWord(wordStr: string): Promise<Word | null> {
   return wordData;
 }
 
+// ---- Batched cache lookup ----
+// Firestore reads are fast and handle concurrency fine (unlike the external
+// dictionary API) — check every candidate word's cache in parallel instead
+// of one at a time, so previously-seen words (by anyone, since this cache
+// is shared) appear near-instantly.
+export async function getCachedWords(wordStrs: string[]): Promise<Map<string, Word>> {
+  const ids = wordStrs.map(w => w.toLowerCase().trim());
+  const results = await Promise.all(
+    ids.map(id =>
+      getDoc(doc(db, WORDS_COLLECTION, id))
+        .then(snap => (snap.exists() ? (snap.data() as Word) : null))
+        .catch(() => null)
+    )
+  );
+  const map = new Map<string, Word>();
+  results.forEach((word, i) => {
+    if (word && Date.now() - (word.fetchedAt ?? 0) < CACHE_TTL_MS) {
+      map.set(ids[i], word);
+    }
+  });
+  return map;
+}
+
 // ---- Get words by difficulty for adaptive learning ----
 export async function getWordsForLevel(
   userId: string,
@@ -198,10 +230,22 @@ export async function getWordsForLevel(
 
   // Filter out seen words
   const unseenWords = pool.filter(w => !seenWordIds.has(w));
+  const candidates = unseenWords.length > 0 ? unseenWords : pool;
 
-  // Shuffle and return
-  const shuffled = shuffleArray(unseenWords.length > 0 ? unseenWords : pool);
-  return shuffled.slice(0, count);
+  // Data-driven targeting: the 5 difficulty buckets are coarse, but the
+  // user's skill estimate (from the Elo-style update in learning.ts) is a
+  // precise 0–10 score. Rank candidates by closeness to the midpoint of the
+  // current window and shortlist the closest ones before shuffling, so
+  // selection tracks the user's actual measured ability more tightly than
+  // uniform random sampling across a whole bucket would.
+  const center = (difficultyMin + difficultyMax) / 2;
+  const ranked = candidates
+    .map(w => ({ w, dist: Math.abs(estimateDifficulty(w).score - center) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, Math.max(count * 4, 40))
+    .map(r => r.w);
+
+  return shuffleArray(ranked).slice(0, count);
 }
 
 function getCategories(min: number, max: number): DifficultyCategory[] {
